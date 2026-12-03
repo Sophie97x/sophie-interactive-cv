@@ -13,8 +13,8 @@ apt-get update
 apt-get install -y ca-certificates curl xz-utils git
 task_tmp=$(mktemp -d)
 cd "$task_tmp"
-curl --fail --location --proto '=https' --tlsv1.2 -o node.tar.xz https://nodejs.org/dist/v22.23.2/node-v22.23.2-linux-x64.tar.xz
-printf '%s\n' 'd60acfe00a2932254bb0ad20e01b0d74397a0875595de719654b214f4b03f307  node.tar.xz' | sha256sum --check -
+curl --fail --location --proto '=https' --tlsv1.2 -o node.tar.xz https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-x64.tar.xz
+printf '%s\n' 'cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8  node.tar.xz' | sha256sum --check -
 tar -xJf node.tar.xz -C /usr/local --strip-components=1
 /usr/local/bin/node --version
 id attic >/dev/null 2>&1 || useradd --system --create-home --home-dir /opt/attic --shell /usr/sbin/nologin attic
