@@ -14,6 +14,7 @@ export type Entry = {
   url?: string;
 };
 export const categories: Record<string, { label: string; color: string }> = {
+  ai: { label: 'AI at work', color: '#d5b9f6' },
   career: { label: 'Career', color: '#c8f477' },
   telecoms: { label: 'Telecoms', color: '#f4ca79' },
   endpoint: { label: 'Endpoints', color: '#a8caed' },
@@ -32,7 +33,43 @@ const workEntries: Entry[] = [
   ...milestones.filter((m) => m.category !== 'career'),
   ...ongoing,
 ];
+export const itBot = milestones.find(
+  (entry) => entry.id === 'm-microsoft-it-bot',
+)!;
+export const aiExamples: Entry[] = [
+  {
+    id: 'ai-questions',
+    title: 'Asking the right question',
+    description:
+      '“I can’t sign in” could mean a laptop, an email account or a single app. I designed the bot to ask where the problem starts before suggesting a fix.',
+    stack: ['Troubleshooting', 'Follow-up questions'],
+  },
+  {
+    id: 'ai-tickets',
+    title: 'Writing a useful ticket',
+    description:
+      'When a fix needs the helpdesk, the bot can draft a ticket with the problem, who it affects and what’s already been tried. The person raising it can check the details before sending it.',
+    stack: ['Ticket summaries', 'Human review'],
+  },
+  {
+    id: 'ai-testing',
+    title: 'Checking the answers',
+    description:
+      'I test different ways someone might ask the same question. I check the advice against our guides and make sure the bot knows when to send someone to IT for help.',
+    stack: ['Test cases', 'Escalation'],
+  },
+].map((example) => ({
+  ...example,
+  category: 'ai',
+  date: '',
+  year: null,
+  metrics: [],
+  kind: 'example',
+  status: 'example',
+}));
+export const aiShelf = [itBot, ...aiExamples];
 const featuredWork = [
+  itBot.id,
   'm-autopilot-rollout',
   'm-ee-migration',
   'm-card-reader',
@@ -124,13 +161,15 @@ export const dateLabel = (value: string): string =>
     .join(' – ');
 export const statusLabel = (s: string) =>
   (
-    ({
+    {
       live: 'Built / used',
+      built: 'Built',
+      example: 'How I designed the bot',
       prototype: 'Prototype',
       abandoned: 'Experiment',
       delivered: 'Delivered',
       ongoing: 'Ongoing',
       research: 'Research',
       planned: 'Planned',
-    }) as Record<string, string>
+    } as Record<string, string>
   )[s] ?? s;

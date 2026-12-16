@@ -4,10 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sitePath } from '@/lib/site';
 import {
   ArrowUp,
+  ArrowDown,
+  ArrowRight,
+  Bot,
+  BriefcaseBusiness,
+  Search,
   Settings2,
   ArrowUpRight,
   Code2,
-  FileText,
   Heart,
   Home,
   Moon,
@@ -36,9 +40,37 @@ import {
   milestones,
   ongoing,
   workProjects,
+  aiShelf,
   statusLabel,
   type Entry,
 } from '@/content';
+
+const shelves = {
+  work: {
+    label: 'Work',
+    title: 'Work projects',
+    summary: 'IT rollouts, automation and support',
+    entries: workProjects,
+    Icon: BriefcaseBusiness,
+  },
+  ai: {
+    label: 'AI at work',
+    title: 'AI at work',
+    summary: 'How I built my Microsoft IT bot',
+    entries: aiShelf,
+    Icon: Bot,
+  },
+  hobby: {
+    label: 'Hobbies',
+    title: 'Personal projects',
+    summary: 'Home lab, games and 3D printing',
+    entries: projects,
+    Icon: Code2,
+  },
+};
+type Shelf = keyof typeof shelves;
+const shelfIds = Object.keys(shelves) as Shelf[];
+const pageSize = 8;
 
 const roomCopy: Record<
   PlaceId,
@@ -56,6 +88,7 @@ const roomCopy: Record<
       'I help people get back to work, make fiddly jobs simpler and keep our IT running.',
     tags: ['Senior Helpdesk Technician', 'Verisure', 'UK & Ireland'],
     ids: [
+      'm-microsoft-it-bot',
       'm-autopilot-rollout',
       'm-playwright',
       'm-card-reader',
@@ -160,7 +193,8 @@ export default function Workshop() {
     [visible, setVisible] = useState(true),
     [ready, setReady] = useState(false),
     [plain, setPlain] = useState(false);
-  const [gallery, setGallery] = useState<'work' | 'hobby' | null>(null),
+  const [gallery, setGallery] = useState<Shelf | null>(null),
+    [search, setSearch] = useState(''),
     [shelfPage, setShelfPage] = useState(0),
     [selectedProject, setSelectedProject] = useState<Entry | null>(null),
     [hoveredProject, setHoveredProject] = useState<Entry | null>(null);
@@ -185,16 +219,68 @@ export default function Workshop() {
     );
     return () => clearInterval(timer);
   }, [printComplete, printing, motion, visible, ready, gallery, plain, failed]);
-  const shelfItems = gallery === 'work' ? workProjects : projects;
-  const pageItems = shelfItems.slice(shelfPage * 8, shelfPage * 8 + 8);
+  const shelf = gallery ? shelves[gallery] : null;
+  const query = search.trim().toLowerCase();
+  const shelfItems = (shelf?.entries ?? []).filter((entry) =>
+    [entry.title, entry.description, ...entry.stack]
+      .join(' ')
+      .toLowerCase()
+      .includes(query),
+  );
+  const pageItems = shelfItems.slice(
+    shelfPage * pageSize,
+    (shelfPage + 1) * pageSize,
+  );
   const root = useRef<HTMLElement>(null),
-    previousGallery = useRef(gallery),
+    heading = useRef<HTMLHeadingElement>(null),
+    menu = useRef<HTMLDetailsElement>(null),
     petTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showShelf = useCallback((id: Shelf | null) => {
+    if (menu.current) menu.current.open = false;
+    setGallery(id);
+    requestAnimationFrame(() =>
+      heading.current?.focus({ preventScroll: true }),
+    );
+    setSearch('');
+    setShelfPage(0);
+    setSelectedProject(null);
+    setHoveredProject(null);
+    setFocus(null);
+    setHover(null);
+  }, []);
   useEffect(() => {
     // Browser preferences and WebGL are deliberately enabled after SSR hydration.
     // oxlint-disable-next-line react/react-compiler
     setMounted(true);
     setPlain(new URLSearchParams(location.search).get('view') === 'plain');
+    const syncShelf = () => {
+      const id = shelfIds.find((key) => location.hash === '#shelf-' + key);
+      if (id || location.hash === '#room' || !location.hash) {
+        showShelf(id ?? null);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    };
+    if (location.hash.startsWith('#shelf-')) syncShelf();
+    const dismissMenu = (event: Event) => {
+      const panel = menu.current;
+      if (
+        panel?.open &&
+        event.target instanceof Node &&
+        !panel.contains(event.target)
+      )
+        panel.open = false;
+    };
+    const escapeMenu = (event: KeyboardEvent) => {
+      const panel = menu.current;
+      if (panel?.open && event.key === 'Escape') {
+        panel.open = false;
+        panel.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', dismissMenu);
+    document.addEventListener('focusin', dismissMenu);
+    document.addEventListener('keydown', escapeMenu);
+    window.addEventListener('hashchange', syncShelf);
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     setMotion(!preference.matches);
     const onMotion = () => setMotion(!preference.matches);
@@ -205,26 +291,20 @@ export default function Workshop() {
     );
     if (root.current) observer.observe(root.current);
     return () => {
+      window.removeEventListener('hashchange', syncShelf);
+      document.removeEventListener('pointerdown', dismissMenu);
+      document.removeEventListener('focusin', dismissMenu);
+      document.removeEventListener('keydown', escapeMenu);
       preference.removeEventListener('change', onMotion);
       observer.disconnect();
       if (petTimer.current) clearTimeout(petTimer.current);
     };
-  }, []);
+  }, [showShelf]);
   const onReady = useCallback(() => setReady(true), []),
     onFail = useCallback(() => {
       setFailed(true);
       setReady(false);
     }, []);
-  useEffect(() => {
-    // Keep switching shelves from anchoring the page to a removed button.
-    if (previousGallery.current === gallery) return;
-    previousGallery.current = gallery;
-    const frame = requestAnimationFrame(() => {
-      if (root.current && !plain)
-        window.scrollTo({ top: root.current.offsetTop, behavior: 'instant' });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [gallery, plain]);
   const onHatchToggle = useCallback(() => setHatchOpen((v) => !v), []);
   const onWindowToggle = useCallback(() => setWindowOpen((v) => !v), []);
   const onPet = useCallback(() => {
@@ -233,29 +313,42 @@ export default function Workshop() {
     petTimer.current = setTimeout(() => setPet(false), 2200);
   }, []);
   const select = useCallback((id: PlaceId) => {
+    if (menu.current) menu.current.open = false;
     if (id === 'work' || id === 'projects') {
-      setGallery(id === 'work' ? 'work' : 'hobby');
-      setShelfPage(0);
-      setFocus(null);
-      setSelectedProject(null);
-      setHover(null);
+      location.hash = id === 'work' ? 'shelf-work' : 'shelf-hobby';
       return;
     }
+    if (location.hash.startsWith('#shelf-'))
+      history.replaceState(null, '', '#room');
     setGallery(null);
-    setFocus(id);
+    setSelectedProject(null);
+    setHoveredProject(null);
     setHover(null);
+    setFocus(id);
   }, []);
   const back = () => {
-    setFocus(null);
-    setSelectedProject(null);
-    setGallery(null);
+    showShelf(null);
     setReset((r) => r + 1);
+    setPlain(false);
+    const url = new URL(location.href);
+    url.searchParams.delete('view');
+    url.hash = 'room';
+    history.replaceState(null, '', url);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
   const closePanel = () => {
     setFocus(null);
     setSelectedProject(null);
     setReset((r) => r + 1);
   };
+  const panelLink =
+    gallery === 'ai' || selectedProject?.id === 'm-microsoft-it-bot'
+      ? { href: '#ai-at-work', label: 'Read about AI at work' }
+      : selectedProject?.kind === 'ongoing'
+        ? { href: '#responsibilities', label: 'See my responsibilities' }
+        : gallery === 'work' || focus === 'desk' || focus === 'repair'
+          ? { href: '#journey', label: 'See my career timeline' }
+          : { href: '#projects', label: 'See all personal projects' };
   const chosen = focus ? roomCopy[focus] : null;
   const entries = chosen
     ? chosen.ids
@@ -272,31 +365,42 @@ export default function Workshop() {
         (plain ? ' plain-experience' : '')
       }
     >
+      <a className="skip-link" href="#top">
+        Skip to my CV
+      </a>
       <section
         ref={root}
         id="room"
-        className={'workshop' + (gallery ? ' gallery-open' : '')}
+        className={
+          'workshop' +
+          (gallery ? ' gallery-open' : '') +
+          (failed ? ' no-3d' : '')
+        }
         aria-label="Sophie's interactive attic"
       >
         <header className="room-topbar">
-          <h1 className="sr-only">Sophie’s interactive attic</h1>
-          <a className="room-brand" href="#room">
-            <span className="room-mark">
+          <a
+            className="room-brand"
+            aria-label="Sophie’s attic"
+            href="#room"
+            onClick={back}
+          >
+            <span className="room-mark" aria-hidden="true">
               s<span>w</span>.
             </span>
             <span>Sophie’s attic</span>
           </a>
           <nav aria-label="Portfolio views">
-            <a className="room-nav-active" href="#room">
-              <Home size={15} /> My room
-            </a>
-            <a href="#journey">
-              <FileText size={15} /> My timeline
-            </a>
-            <a href="#projects">
-              <Code2 size={15} /> All projects
+            <a href="#journey">Experience</a>
+            <a href="#skills">Skills</a>
+            <a href="#projects">Projects</a>
+            <a className="room-contact" href="https://github.com/Sophie97x">
+              GitHub <ArrowUpRight size={14} />
             </a>
           </nav>
+          <a className="read-cv" href="#top">
+            Read my CV <ArrowDown size={15} />
+          </a>
           <button
             className="theme-toggle"
             onClick={() => setNight((v) => !v)}
@@ -305,58 +409,92 @@ export default function Workshop() {
           >
             {night ? <Sun size={19} /> : <Moon size={19} />}
           </button>
-          {/* Full navigation opens the self-hosted editor shell. */}
-          {/* oxlint-disable-next-line next/no-html-link-for-pages */}
-          <a className="room-build" href={sitePath('edit/')}>
-            <Sparkles size={15} />
-            <span>
-              Make your own room <b>for free</b>
-            </span>
-          </a>
-          <a className="room-contact" href="https://github.com/Sophie97x">
-            Say hello <ArrowUpRight size={15} />
-          </a>
         </header>
-        {gallery && (
+        {!shelf && (
+          <div className="welcome">
+            <div className="welcome-copy">
+              <p className="room-eyebrow">Senior Helpdesk Technician</p>
+              <h1 tabIndex={-1} ref={heading}>
+                Sophie Wilson<span>.</span>
+              </h1>
+              <p>
+                I help people get back to work when tech gets in the way. Here’s
+                what I build, on the helpdesk and at home.
+              </p>
+            </div>
+            <nav className="shelf-links" aria-label="Explore my shelves">
+              {shelfIds.map((id) => {
+                const { label, summary, Icon } = shelves[id];
+                return (
+                  <a
+                    href={'#shelf-' + id}
+                    key={id}
+                    className={'shelf-link shelf-' + id}
+                  >
+                    <span className="shelf-icon">
+                      <Icon size={21} />
+                    </span>
+                    <span>
+                      <strong>{label}</strong>
+                      <small>{summary}</small>
+                    </span>
+                    <ArrowRight size={17} />
+                  </a>
+                );
+              })}
+            </nav>
+          </div>
+        )}
+        {shelf && (
           <div className="shelf-intro">
             <button onClick={back}>
-              <Home size={14} /> Back to my room
+              <Home size={15} /> Back to my room
             </button>
-            <p className="room-eyebrow">
-              {gallery === 'work'
-                ? 'THE DAY JOB'
-                : 'EVENINGS, WEEKENDS & WHAT-IFS'}
-            </p>
-            <h1>
-              {gallery === 'work' ? 'The work shelf.' : 'The hobby shelf.'}
+            <h1 tabIndex={-1} ref={heading} id={'shelf-' + gallery}>
+              {shelf.title}
             </h1>
-            <p>Pick up a little project to find out more.</p>
-            <div className="shelf-tabs">
-              <button
-                aria-pressed={gallery === 'work'}
-                onClick={() => {
-                  setGallery('work');
-                  setShelfPage(0);
-                }}
-              >
-                Work · {workProjects.length}
-              </button>
-              <button
-                aria-pressed={gallery === 'hobby'}
-                onClick={() => {
-                  setGallery('hobby');
-                  setShelfPage(0);
-                }}
-              >
-                Hobbies · {projects.length}
-              </button>
-            </div>
+            <nav className="shelf-tabs" aria-label="Choose a shelf">
+              {shelfIds.map((id) => (
+                <a
+                  key={id}
+                  href={'#shelf-' + id}
+                  aria-current={gallery === id ? 'page' : undefined}
+                >
+                  {shelves[id].label}
+                </a>
+              ))}
+            </nav>
+            {gallery === 'ai' ? (
+              <p>
+                I built a Microsoft Copilot bot to help colleagues solve IT
+                problems. Pick an item to see how it works.
+              </p>
+            ) : (
+              <label className="shelf-search">
+                <Search size={17} />
+                <input
+                  type="search"
+                  placeholder={'Search ' + shelf.title.toLowerCase()}
+                  aria-label={'Search ' + shelf.title.toLowerCase()}
+                  value={search}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setShelfPage(0);
+                    setHoveredProject(null);
+                  }}
+                />
+              </label>
+            )}
           </div>
         )}
         <div
           className="world-shell"
           style={{ cursor: hover ? 'pointer' : 'grab' }}
-          aria-label="Interactive 3D room. Drag to rotate; right-drag or Shift-drag to move. Scroll to zoom; use two fingers to move and pinch on touchscreens."
+          aria-label={
+            gallery
+              ? '3D shelf. Pick an object or use the list to read its details.'
+              : 'Interactive 3D room. Drag to rotate. Shift-drag or use two fingers to move. Scroll or pinch to zoom.'
+          }
         >
           {mounted && !failed && !plain && !gallery && (
             <World
@@ -379,64 +517,78 @@ export default function Workshop() {
               onFail={onFail}
             />
           )}
-          {mounted && !failed && !plain && gallery && (
+          {mounted && !failed && !plain && gallery && pageItems.length > 0 && (
             <ProjectShelf
               zoomCommand={zoomCommand}
               entries={pageItems}
               hobby={gallery === 'hobby'}
+              ai={gallery === 'ai'}
               motion={motion && visible}
               onSelect={setSelectedProject}
               onHover={setHoveredProject}
               onFail={onFail}
             />
           )}
-          {(failed || (!ready && !gallery)) && (
-            <div className="room-loading">
+          {!gallery && (!ready || failed) && (
+            <output className="room-loading">
               {failed
-                ? 'The 3D room is unavailable here. All the projects and CV are below.'
-                : 'Putting the kettle on…'}
-              {failed && <a href="#journey">Read my CV ↓</a>}
-            </div>
+                ? '3D is unavailable. You can still browse every shelf or read my CV.'
+                : 'Loading the attic…'}
+            </output>
           )}
         </div>
-        {gallery && (
+        {shelf && (
           <aside className="shelf-index" aria-label="Projects on this shelf">
-            <p className="room-eyebrow">ON THIS SHELF</p>
-            {pageItems.map((p, i) => (
-              <button key={p.id} onClick={() => setSelectedProject(p)}>
-                <span>{String(i + 1).padStart(2, '0')}</span>
-                {p.title}
-                <ArrowUpRight size={13} />
-              </button>
-            ))}
+            <div className="shelf-results" aria-live="polite">
+              {pageItems.length ? (
+                pageItems.map((p, i) => (
+                  <button
+                    key={p.id}
+                    onClick={() => setSelectedProject(p)}
+                    className={
+                      hoveredProject?.id === p.id ? 'highlighted' : undefined
+                    }
+                  >
+                    <span>{String(i + 1).padStart(2, '0')}</span>
+                    {p.title}
+                    <ArrowUpRight size={15} />
+                  </button>
+                ))
+              ) : (
+                <p>
+                  No matches on this shelf.{' '}
+                  <button onClick={() => setSearch('')}>Clear search</button>
+                </p>
+              )}
+            </div>
+            {shelfItems.length > pageSize && (
+              <div className="shelf-pagination">
+                <button
+                  disabled={shelfPage === 0}
+                  onClick={() => {
+                    setShelfPage((p) => p - 1);
+                    setHoveredProject(null);
+                  }}
+                >
+                  ← Previous
+                </button>
+                <span aria-live="polite">
+                  {shelfPage * pageSize + 1}–
+                  {Math.min((shelfPage + 1) * pageSize, shelfItems.length)} of{' '}
+                  {shelfItems.length}
+                </span>
+                <button
+                  disabled={(shelfPage + 1) * pageSize >= shelfItems.length}
+                  onClick={() => {
+                    setShelfPage((p) => p + 1);
+                    setHoveredProject(null);
+                  }}
+                >
+                  Next →
+                </button>
+              </div>
+            )}
           </aside>
-        )}
-        {gallery && (
-          <div className="shelf-pagination">
-            <button
-              disabled={shelfPage === 0}
-              onClick={() => {
-                setShelfPage((p) => p - 1);
-                setHoveredProject(null);
-              }}
-            >
-              ← Previous
-            </button>
-            <span>
-              {shelfPage * 8 + 1}–
-              {Math.min(shelfPage * 8 + 8, shelfItems.length)} of{' '}
-              {shelfItems.length}
-            </span>
-            <button
-              disabled={(shelfPage + 1) * 8 >= shelfItems.length}
-              onClick={() => {
-                setShelfPage((p) => p + 1);
-                setHoveredProject(null);
-              }}
-            >
-              Next →
-            </button>
-          </div>
         )}
         {gallery && hoveredProject && (
           <div className="room-hover">
@@ -444,7 +596,7 @@ export default function Workshop() {
             <span>{statusLabel(hoveredProject.status)}</span>
           </div>
         )}
-        <details className="room-menu">
+        <details ref={menu} className="room-menu">
           <summary aria-label="Explore and settings">
             <Settings2 size={18} />
           </summary>
@@ -454,6 +606,14 @@ export default function Workshop() {
                 {p.label}
               </button>
             ))}
+            <a
+              href="#shelf-ai"
+              onClick={() => {
+                if (menu.current) menu.current.open = false;
+              }}
+            >
+              AI at work
+            </a>
             <hr />
             <button onClick={onHatchToggle} aria-pressed={hatchOpen}>
               {hatchOpen ? 'Close attic hatch' : 'Open attic hatch'}
@@ -480,6 +640,9 @@ export default function Workshop() {
               {motion ? 'Pause motion' : 'Resume motion'}
             </button>
             <button onClick={back}>Reset view</button>
+            <a href={sitePath('edit/')}>
+              <Sparkles size={15} /> Make your own room
+            </a>
           </div>
         </details>
         {hover && (
@@ -494,31 +657,35 @@ export default function Workshop() {
             <span>+1 morale</span>
           </output>
         )}
-        <div className="room-hint">
-          <span className="hint-dot" /> Drag to turn · Shift-drag / two fingers
-          to move · Scroll / pinch to zoom
-        </div>
+        {!gallery && !failed && (
+          <div className="room-hint">
+            <span className="hint-dot" />
+            <span>
+              Pick an object to explore · Drag to turn · Scroll or pinch to zoom
+            </span>
+          </div>
+        )}
       </section>
       <div className="reading-banner">
-        <a href="#room">
-          <Home size={16} /> Back to my room
+        <button onClick={back}>
+          <Home size={16} /> {plain ? 'Explore my room' : 'Back to my room'}
+        </button>
+        <a href={sitePath('edit/')}>
+          <Sparkles size={15} /> Make your own room
         </a>
-        <span>The full story, in order.</span>
         <button onClick={() => window.print()}>
           <Printer size={16} /> Print / save PDF
         </button>
       </div>
-      <button
-        className="back-to-attic"
-        aria-label="Back to the attic at the top"
-        onClick={() => {
-          back();
-          setPlain(false);
-          window.scrollTo({ top: 0, behavior: motion ? 'smooth' : 'instant' });
-        }}
-      >
-        <ArrowUp size={20} />
-      </button>
+      {!visible && !plain && (
+        <button
+          className="back-to-attic"
+          aria-label="Back to my room"
+          onClick={back}
+        >
+          <ArrowUp size={20} />
+        </button>
+      )}
       <div className="reading-area">
         <Portfolio />
       </div>
@@ -535,7 +702,7 @@ export default function Workshop() {
           <div className="room-panel-top">
             <span>
               {selectedProject
-                ? 'From the ' + gallery + ' shelf'
+                ? shelf?.title
                 : focus && places.find((p) => p.id === focus)?.label}
             </span>
             <button onClick={closePanel} aria-label="Close room details">
@@ -548,11 +715,13 @@ export default function Workshop() {
           <SheetDescription className="room-panel-description">
             {selectedProject?.description ?? chosen?.intro}
           </SheetDescription>
-          <div className="room-tags">
-            {chosen?.tags.map((s) => (
-              <span key={s}>{s}</span>
-            ))}
-          </div>
+          {chosen && (
+            <div className="room-tags">
+              {chosen.tags.map((s) => (
+                <span key={s}>{s}</span>
+              ))}
+            </div>
+          )}
           {focus === 'printer' && (
             <div className="print-control">
               <div>
@@ -616,18 +785,10 @@ export default function Workshop() {
           </div>
           <a
             className="room-panel-link"
-            href={
-              focus === 'desk' || focus === 'repair' ? '#journey' : '#projects'
-            }
-            onClick={() => {
-              setFocus(null);
-              setSelectedProject(null);
-            }}
+            href={panelLink.href}
+            onClick={closePanel}
           >
-            See the full{' '}
-            {focus === 'desk' || focus === 'repair'
-              ? 'timeline'
-              : 'project collection'}{' '}
+            {panelLink.label}
             <ArrowUpRight size={16} />
           </a>
         </SheetContent>

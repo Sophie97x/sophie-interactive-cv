@@ -28,7 +28,7 @@ function Plaque({ entry, index }: { entry: Entry; index: number }) {
     x.fillStyle = '#f6edda';
     x.fillRect(0, 0, 640, 200);
     x.fillStyle = '#35594a';
-    x.font = 'bold 34px sans-serif';
+    x.font = 'bold 42px sans-serif';
     x.textAlign = 'center';
     const words = entry.title.split(' ');
     const lines: string[] = [''];
@@ -37,8 +37,8 @@ function Plaque({ entry, index }: { entry: Entry; index: number }) {
       if ((lines[last] + ' ' + word).trim().length > 24) lines.push(word);
       else lines[last] += (lines[last] ? ' ' : '') + word;
     }
-    lines.slice(0, 2).forEach((s, i) => x.fillText(s, 320, 70 + i * 42));
-    x.fillStyle = '#8a977b';
+    lines.slice(0, 2).forEach((s, i) => x.fillText(s, 320, 70 + i * 47, 590));
+    x.fillStyle = '#536d5e';
     x.font = '24px monospace';
     x.fillText(String(index + 1).padStart(2, '0'), 320, 170);
     const t = new THREE.CanvasTexture(c);
@@ -54,7 +54,13 @@ function Plaque({ entry, index }: { entry: Entry; index: number }) {
   );
 }
 
-function MiniMonitor({ color }: { color: string }) {
+function MiniMonitor({
+  color,
+  lines = true,
+}: {
+  color: string;
+  lines?: boolean;
+}) {
   return (
     <group>
       <Box args={[0.5, 0.06, 0.32]} position={[0, 0.035, 0]} color="#ddd8ce" />
@@ -65,14 +71,15 @@ function MiniMonitor({ color }: { color: string }) {
         position={[0, 0.62, 0.05]}
         color={color}
       />
-      {Array.from({ length: 4 }, (_, i) => (
-        <Box
-          key={i}
-          args={[0.58 - i * 0.08, 0.03, 0.005]}
-          position={[-0.08, 0.78 - i * 0.1, 0.06]}
-          color="#d4e4cf"
-        />
-      ))}
+      {lines &&
+        Array.from({ length: 4 }, (_, i) => (
+          <Box
+            key={i}
+            args={[0.58 - i * 0.08, 0.03, 0.005]}
+            position={[-0.08, 0.78 - i * 0.1, 0.06]}
+            color="#d4e4cf"
+          />
+        ))}
     </group>
   );
 }
@@ -127,7 +134,139 @@ function MiniGame() {
     </group>
   );
 }
+function MiniRobot() {
+  return (
+    <group>
+      <Box args={[0.7, 0.56, 0.42]} position={[0, 0.36, 0]} color="#a8d8c3" />
+      <Box args={[0.82, 0.55, 0.47]} position={[0, 0.91, 0]} color="#bce8d1" />
+      <Box
+        args={[0.62, 0.35, 0.02]}
+        position={[0, 0.91, 0.24]}
+        color="#354557"
+      />
+      <Box
+        args={[0.33, 0.17, 0.025]}
+        position={[0, 0.4, 0.22]}
+        color="#489583"
+      />
+      {[-0.43, 0.43].map((x) => (
+        <Box
+          key={x}
+          args={[0.14, 0.35, 0.24]}
+          position={[x, 0.41, 0]}
+          color="#69b6a0"
+        />
+      ))}
+      {[-0.16, 0.16].map((x) => (
+        <mesh key={x} position={[x, 0.96, 0.254]}>
+          <sphereGeometry args={[0.075, 10, 10]} />
+          <meshStandardMaterial color="#a1f1e2" />
+        </mesh>
+      ))}
+      <Box
+        args={[0.24, 0.035, 0.025]}
+        position={[0, 0.813, 0.256]}
+        color="#ecb7b2"
+      />
+      <Cyl
+        args={[0.025, 0.025, 0.3, 8]}
+        position={[0, 1.32, 0]}
+        color="#789c8d"
+      />
+      <mesh position={[0, 1.5, 0]}>
+        <sphereGeometry args={[0.07, 10, 10]} />
+        <meshStandardMaterial color="#f3d883" />
+      </mesh>
+      {[-0.22, 0.22].map((x) => (
+        <Box
+          key={x}
+          args={[0.13, 0.3, 0.14]}
+          position={[x, 0.08, 0]}
+          color="#86b9a3"
+        />
+      ))}
+    </group>
+  );
+}
+function MiniChatBubbles() {
+  return (
+    <group>
+      <Box
+        args={[0.83, 0.55, 0.18]}
+        position={[-0.12, 0.72, 0]}
+        color="#9677be"
+      />
+      <Box
+        args={[0.61, 0.42, 0.18]}
+        position={[0.27, 0.34, 0.08]}
+        color="#65ae9e"
+      />
+      {[
+        [-0.33, 0.72],
+        [-0.12, 0.72],
+        [0.09, 0.72],
+      ].map(([x, y], i) => (
+        <mesh key={i} position={[x, y, 0.105]}>
+          <sphereGeometry args={[0.055, 8, 8]} />
+          <meshStandardMaterial color="#fff3df" />
+        </mesh>
+      ))}
+      <mesh position={[-0.37, 0.42, 0]} rotation={[0, 0, Math.PI / 4]}>
+        <boxGeometry args={[0.2, 0.2, 0.18]} />
+        <meshStandardMaterial color="#9677be" />
+      </mesh>
+    </group>
+  );
+}
+function MiniTicket() {
+  return (
+    <group rotation={[0, 0, -0.07]}>
+      <Box args={[0.72, 1.03, 0.12]} position={[0, 0.57, 0]} color="#f2e4c9" />
+      <Box
+        args={[0.38, 0.11, 0.025]}
+        position={[0, 1.11, 0.07]}
+        color="#a88cc4"
+      />
+      {[0.82, 0.63, 0.44].map((y) => (
+        <Box
+          key={y}
+          args={[0.42, 0.04, 0.02]}
+          position={[0.05, y, 0.07]}
+          color="#597f71"
+        />
+      ))}
+      <Box
+        args={[0.16, 0.11, 0.025]}
+        position={[-0.22, 0.47, 0.07]}
+        color="#e4a498"
+      />
+    </group>
+  );
+}
+function MiniCheckMonitor() {
+  return (
+    <group>
+      <MiniMonitor color="#357761" lines={false} />
+      <Box
+        args={[0.065, 0.3, 0.03]}
+        position={[-0.16, 0.56, 0.07]}
+        rotation={[0, 0, 0.78]}
+        color="#fff6df"
+      />
+      <Box
+        args={[0.065, 0.52, 0.03]}
+        position={[0.1, 0.65, 0.07]}
+        rotation={[0, 0, -0.72]}
+        color="#fff6df"
+      />
+    </group>
+  );
+}
 function Miniature({ entry }: { entry: Entry }) {
+  if (entry.id === 'm-microsoft-it-bot') return <MiniRobot />;
+  if (entry.id === 'ai-questions') return <MiniChatBubbles />;
+  if (entry.id === 'ai-tickets') return <MiniTicket />;
+  if (entry.id === 'ai-testing') return <MiniCheckMonitor />;
   const name = entry.title.toLowerCase();
   if (/heltec|slidekb/.test(name)) return <MiniHandheld />;
   if (/simpsons/.test(name)) return <MiniTV />;
@@ -259,12 +398,14 @@ function ShelfItem({
   onSelect,
   onHover,
   motion,
+  ai,
 }: {
   entry: Entry;
   index: number;
   onSelect: (entry: Entry) => void;
   onHover: (entry: Entry | null) => void;
   motion: boolean;
+  ai: boolean;
 }) {
   const model = useRef<THREE.Group>(null),
     hovered = useRef(false);
@@ -279,8 +420,8 @@ function ShelfItem({
       model.current.rotation.y =
         Math.sin(clock.elapsedTime * 0.45 + index) * 0.08;
   });
-  const x = ((index % 4) - 1.5) * 2.15,
-    y = index < 4 ? 2.64 : 0.67;
+  const x = ai ? ((index % 2) - 0.5) * 2.15 : ((index % 4) - 1.5) * 2.15,
+    y = ai ? (index < 2 ? 2.64 : 0.67) : index < 4 ? 2.64 : 0.67;
   return (
     <group
       position={[x, y, 0]}
@@ -316,30 +457,33 @@ function ShelfModel({
   onHover,
   motion,
   hobby,
+  ai,
 }: {
   entries: Entry[];
   onSelect: (entry: Entry) => void;
   onHover: (entry: Entry | null) => void;
   motion: boolean;
   hobby: boolean;
+  ai?: boolean;
 }) {
+  const width = ai ? 5.05 : 9.35;
   return (
     <MotionContext.Provider value={motion}>
       <group rotation={[0, -0.12, 0]}>
         <Box
-          args={[9.35, 4.8, 0.17]}
+          args={[width, 4.8, 0.17]}
           position={[0, 2.35, -0.66]}
-          color={hobby ? '#abc1a5' : '#b1cbd0'}
+          color={ai ? '#d9cceb' : hobby ? '#abc1a5' : '#b1cbd0'}
         />
         {[0.48, 2.46, 4.65].map((y) => (
           <Box
             key={y}
-            args={[9.6, 0.14, 1.52]}
+            args={[width + 0.25, 0.14, 1.52]}
             position={[0, y, 0]}
             color="#d5ad89"
           />
         ))}
-        {[-4.66, 4.66].map((x) => (
+        {[-(width / 2), width / 2].map((x) => (
           <Box
             key={x}
             args={[0.15, 4.8, 1.52]}
@@ -355,6 +499,7 @@ function ShelfModel({
             onSelect={onSelect}
             onHover={onHover}
             motion={motion}
+            ai={Boolean(ai)}
           />
         ))}
       </group>
@@ -365,6 +510,7 @@ function ShelfModel({
 export default function ProjectShelf({
   entries,
   hobby,
+  ai,
   motion,
   onSelect,
   onHover,
@@ -373,6 +519,7 @@ export default function ProjectShelf({
 }: {
   entries: Entry[];
   hobby: boolean;
+  ai?: boolean;
   motion: boolean;
   onSelect: (entry: Entry) => void;
   onHover: (entry: Entry | null) => void;
@@ -388,7 +535,7 @@ export default function ProjectShelf({
         gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
         onCreated={({ camera }) => camera.lookAt(0, 2.1, 0)}
       >
-        <ShelfCamera zoomCommand={zoomCommand} />
+        <ShelfCamera zoomCommand={zoomCommand} ai={ai} />
         <ContextGuard onFail={onFail} />
         <hemisphereLight args={['#fff0d7', '#a3a68c', 2]} />
         <directionalLight
@@ -400,6 +547,7 @@ export default function ProjectShelf({
         <ShelfModel
           entries={entries}
           hobby={hobby}
+          ai={ai}
           motion={motion}
           onSelect={onSelect}
           onHover={onHover}
@@ -409,7 +557,13 @@ export default function ProjectShelf({
   );
 }
 
-function ShelfCamera({ zoomCommand }: { zoomCommand: ZoomCommand }) {
+function ShelfCamera({
+  zoomCommand,
+  ai,
+}: {
+  zoomCommand: ZoomCommand;
+  ai?: boolean;
+}) {
   const { camera, gl, size, invalidate } = useThree();
   const controls = useRef<OrbitControls | null>(null),
     handledZoom = useRef(zoomCommand.id),
@@ -431,16 +585,20 @@ function ShelfCamera({ zoomCommand }: { zoomCommand: ZoomCommand }) {
   }, [camera, gl, invalidate]);
   useEffect(() => {
     const distance = Math.max(
-      15.4,
-      5.7 /
+      ai ? 10.5 : 15.4,
+      (ai ? 3.4 : 5.7) /
         Math.tan(THREE.MathUtils.degToRad(17.5)) /
         (size.width / size.height),
     );
-    const ratio = distance / 15.4;
+    const ratio = distance / (ai ? 10.5 : 15.4);
     const c = controls.current;
     const zoomRatio =
       previousFit.current && c ? c.getDistance() / previousFit.current : 1;
-    const offset = new THREE.Vector3(3.4 * ratio, 2.8 * ratio, distance);
+    const offset = new THREE.Vector3(
+      (ai ? 2.3 : 3.4) * ratio,
+      2.8 * ratio,
+      distance,
+    );
     const fitLength = offset.length();
     previousFit.current = fitLength;
     if (c) {
@@ -459,7 +617,7 @@ function ShelfCamera({ zoomCommand }: { zoomCommand: ZoomCommand }) {
     camera.updateProjectionMatrix();
     c?.update();
     invalidate();
-  }, [camera, size.width, size.height, invalidate]);
+  }, [camera, size.width, size.height, invalidate, ai]);
   useEffect(() => {
     if (handledZoom.current === zoomCommand.id || !controls.current) return;
     handledZoom.current = zoomCommand.id;

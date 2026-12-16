@@ -719,6 +719,18 @@
       "stack": [],
       "description": "I reviewed business apps for ownership, login security and sensitive data, helping make hidden risks easier to spot.",
       "kind": "milestone"
+    },
+    {
+      "id": "m-microsoft-it-bot",
+      "title": "Microsoft IT bot",
+      "date": "2026",
+      "year": 2026,
+      "category": "ai",
+      "status": "built",
+      "metrics": [],
+      "stack": ["Microsoft Copilot", "IT support", "Conversation design"],
+      "description": "I built an IT support bot in Microsoft Copilot. It helps colleagues describe a problem, try a fix from our support guides and raise a ticket if they still need a hand.",
+      "kind": "milestone"
     }
   ],
   "ongoing": [
@@ -1414,7 +1426,11 @@
       "description": "PowerShell, Python, Playwright and Power Automate for the jobs nobody wants to repeat by hand."
     },
     {
-      "title": "Cloud, licensing & asset",
+      "title": "AI for IT support",
+      "description": "Designing Microsoft Copilot conversations, writing clear instructions and testing when the bot should hand a problem over to a person."
+    },
+    {
+      "title": "Cloud, licensing & assets",
       "description": "Keeping software licences, assets, supplier renewals and budgets organised and useful."
     },
     {
