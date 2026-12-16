@@ -77,7 +77,37 @@ import {
   dateLabel,
   categories,
 } from '../content/index.ts';
+import { cvIndex, searchCV } from '../content/cv-search.ts';
+import { terms } from '../content/terms.ts';
 const all = [...milestones, ...ongoing, ...projects];
+const blankSearch = searchCV('');
+assert.equal(blankSearch.length, 6, 'Blank search offers six CV sections');
+assert.deepEqual(
+  blankSearch.map((entry) => entry.id),
+  ['journey', 'skills', 'ai-at-work', 'education', 'projects', 'timeline'],
+);
+assert.equal(searchCV('Autopilot')[0].id, 'm-backlog');
+for (const query of [
+  'AI',
+  'AI at work',
+  'Microsoft IT bot',
+  'Microsoft Copilot',
+])
+  assert.equal(searchCV(query)[0].id, 'ai-at-work');
+assert.deepEqual(searchCV('Wi-Fi'), searchCV('wifi'));
+assert.ok(searchCV('Wi-Fi').some((entry) => entry.id === 'm-meraki'));
+assert.equal(searchCV('card reader')[0].id, 'm-card-reader');
+assert.equal(searchCV('2025')[0].id, 'y2025');
+assert.ok(searchCV('PMP').some((entry) => entry.id === 'education'));
+assert.deepEqual(
+  searchCV('not-a-real-cv-query'),
+  [],
+  'Unknown queries have no results',
+);
+assert.ok(
+  searchCV('AI').every((entry) => /(^| )ai( |$)/.test(entry.text)),
+  'AI must not partially match words such as email',
+);
 const phases = new Set();
 for (let t = 0; t < QUAIL_CYCLE * 2; t += 0.01) {
   const p = quailPose(t);
@@ -399,6 +429,17 @@ if (existsSync('dist/client/index.html')) {
       html.includes(`id="${p.id}"`),
       `Missing SSR entry ${p.id}; rebuild first`,
     );
+  for (const entry of cvIndex)
+    assert.ok(
+      html.includes(`id="${entry.id}"`),
+      `Search result target is missing: ${entry.id}; rebuild first`,
+    );
+  for (const term of Object.keys(terms))
+    if (html.includes(term))
+      assert.ok(
+        html.includes(`aria-label="Explain ${term}"`),
+        `Used term has no Explain button: ${term}`,
+      );
   assert.match(html, /class="cv-name">Sophie Wilson</);
   assert.ok(html.includes('id="cv"'));
   assert.ok(html.includes('href="#cv"'));

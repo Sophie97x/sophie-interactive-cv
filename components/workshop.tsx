@@ -35,6 +35,7 @@ import ProjectShelf from './room/shelf';
 import type { ZoomCommand } from './room/zoom';
 import { PRINT_DURATION, printPose } from './room/print-motion';
 import Portfolio from './portfolio';
+import { CvSearch } from './cv-search';
 import {
   projects,
   milestones,
@@ -198,6 +199,7 @@ export default function Workshop() {
     [shelfPage, setShelfPage] = useState(0),
     [selectedProject, setSelectedProject] = useState<Entry | null>(null),
     [hoveredProject, setHoveredProject] = useState<Entry | null>(null);
+  const [finding, setFinding] = useState(false);
   const [printTime, setPrintTime] = useState(0);
   const print = printPose(printTime);
   const printComplete = printTime >= PRINT_DURATION;
@@ -349,6 +351,18 @@ export default function Workshop() {
         : gallery === 'work' || focus === 'desk' || focus === 'repair'
           ? { href: '#journey', label: 'See my work experience' }
           : { href: '#projects', label: 'See all personal projects' };
+  const searchButton = (
+    <button
+      type="button"
+      className="cv-search-button"
+      aria-label="Search CV"
+      aria-haspopup="dialog"
+      onClick={() => setFinding(true)}
+    >
+      <Search size={18} aria-hidden="true" />
+      <span>Search CV</span>
+    </button>
+  );
   const chosen = focus ? roomCopy[focus] : null;
   const entries = chosen
     ? chosen.ids
@@ -398,6 +412,7 @@ export default function Workshop() {
               GitHub <ArrowUpRight size={14} />
             </a>
           </nav>
+          {searchButton}
           <a className="read-cv" href="#cv">
             Read my CV <ArrowDown size={15} />
           </a>
@@ -680,6 +695,7 @@ export default function Workshop() {
         <a href="#cv-sections" className="cv-short">
           Sections
         </a>
+        {searchButton}
         <button
           className="cv-theme"
           onClick={() => setNight((v) => !v)}
@@ -694,6 +710,7 @@ export default function Workshop() {
           <span className="cv-short">Print / PDF</span>
         </button>
       </div>
+      {finding && <CvSearch onClose={() => setFinding(false)} />}
       <div className="reading-area">
         <Portfolio plain={plain} />
       </div>

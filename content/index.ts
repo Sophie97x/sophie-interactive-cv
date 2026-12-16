@@ -85,7 +85,23 @@ export const workProjects: Entry[] = [
     .filter(Boolean),
   ...workEntries.filter((p) => !featuredWork.includes(p.id)),
 ];
-export const skills = baseline.skills;
+export const skills = baseline.skills.map((skill) => ({
+  ...skill,
+  id: 'skill-' + skill.title.toLowerCase().replace(/ +/g, '-'),
+}));
+export const qualifications = [
+  { name: 'ITIL Foundation', detail: 'in IT service management (2016)' },
+  { name: 'Project Management Professional', detail: '(PMP, 2016)' },
+  {
+    name: 'Level 3 Diploma',
+    detail: 'in Information and Communication Technology',
+  },
+  {
+    name: 'Other qualifications',
+    detail:
+      'in Customer Service Level 2, Warehousing Level 1 and Functional Skills Maths Levels 1 and 2',
+  },
+];
 const employmentHistory = [
   {
     id: 'verisure',
