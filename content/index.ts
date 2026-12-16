@@ -39,23 +39,23 @@ export const itBot = milestones.find(
 export const aiExamples: Entry[] = [
   {
     id: 'ai-questions',
-    title: 'Asking the right question',
+    title: 'Finding the problem',
     description:
-      '“I can’t sign in” could mean a laptop, an email account or a single app. I designed the bot to ask where the problem starts before suggesting a fix.',
+      'If someone says “I can’t sign in”, the bot asks whether it’s their laptop, email or an app.',
     stack: ['Troubleshooting', 'Follow-up questions'],
   },
   {
     id: 'ai-tickets',
-    title: 'Writing a useful ticket',
+    title: 'Drafting a ticket',
     description:
-      'When a fix needs the helpdesk, the bot can draft a ticket with the problem, who it affects and what’s already been tried. The person raising it can check the details before sending it.',
+      'It summarises the issue, who it affects and what they’ve tried. The user checks the draft before sending it.',
     stack: ['Ticket summaries', 'Human review'],
   },
   {
     id: 'ai-testing',
-    title: 'Checking the answers',
+    title: 'Testing the advice',
     description:
-      'I test different ways someone might ask the same question. I check the advice against our guides and make sure the bot knows when to send someone to IT for help.',
+      'I try different ways of asking the same question, check the answers against our guides and test when the bot refers people to IT.',
     stack: ['Test cases', 'Escalation'],
   },
 ].map((example) => ({
@@ -86,26 +86,21 @@ export const workProjects: Entry[] = [
   ...workEntries.filter((p) => !featuredWork.includes(p.id)),
 ];
 export const skills = baseline.skills;
-export const employers = [
+const employmentHistory = [
   {
-    id: 'png',
-    name: 'Procter & Gamble',
-    from: '2015-01',
-    to: '2018-07',
-    role: 'Production Operative → Material Manager',
+    id: 'verisure',
+    name: 'Verisure',
+    from: '2022-08',
+    to: 'Present',
+    role: 'Senior Helpdesk Technician',
     detail:
-      'From the production line to managing a team of 5–10 and the movement of production materials.',
-    color: '#8bb8c5',
-  },
-  {
-    id: 'blyth',
-    name: 'Blyth Repair',
-    from: '2018-01',
-    to: '2021-01',
-    role: 'Founder & Technician',
-    detail:
-      'Built and ran a computer, phone and console repair business, from diagnosis and repairs to customer support and finances.',
-    color: '#d5ac82',
+      'I joined as Head of Telecoms, moved into first-line IT support in December 2022 and became Senior Helpdesk Technician in September 2024.',
+    highlights: [
+      'Led a Windows PC rollout using Autopilot and Intune, scheduling replacements around each department’s work.',
+      'Upgraded Wi-Fi at every UK branch and tested the new Cisco Meraki equipment on site.',
+      'Automated PC setup requests with Python and Playwright so the team could skip repetitive form filling.',
+      'Manage software licences, renewals and the IT budget for the UK and Ireland.',
+    ],
   },
   {
     id: 'bureau',
@@ -114,35 +109,42 @@ export const employers = [
     to: '2022-01',
     role: 'Bureau Operative',
     detail:
-      'High-volume scanning, document preparation and quality control before client release.',
-    color: '#b5a4d0',
+      'I prepared and scanned large batches of documents and checked each batch before sending it to clients.',
   },
   {
-    id: 'verisure',
-    name: 'Verisure',
-    from: '2022-08',
-    to: 'Present',
-    role: 'Senior Helpdesk Technician',
+    id: 'blyth',
+    name: 'Blyth Repair',
+    from: '2018-01',
+    to: '2021-01',
+    role: 'Founder and Technician',
     detail:
-      'Telecoms, frontline support and senior technical delivery for the UK and Ireland operation.',
-    color: '#c8f477',
+      'I ran my own repair business, fixing computers, phones and consoles. I also handled customer support and the accounts.',
+  },
+  {
+    id: 'png',
+    name: 'Procter & Gamble',
+    from: '2015-01',
+    to: '2018-07',
+    role: 'Production Operative, then Material Manager',
+    detail:
+      'I started on the production line, then managed a team of 5 to 10 people and organised the supply of production materials.',
   },
 ];
 export const yearTitles: Record<number, string> = {
-  2015: 'Learning how things work.',
-  2016: 'Building the foundations.',
-  2017: 'Taking responsibility.',
-  2018: 'Building something of my own.',
-  2019: 'Fixing it. Earning trust.',
-  2020: 'Keeping people connected.',
-  2021: 'Precision at scale.',
-  2022: 'A new chapter in IT.',
-  2023: 'Connecting the whole estate.',
-  2024: 'Stepping into senior support.',
-  2025: 'Making the complex repeatable.',
-  2026: 'Systems, software & what comes next.',
+  2015: 'Starting at Procter & Gamble',
+  2016: 'Project management and IT qualifications',
+  2017: 'Production and materials at Procter & Gamble',
+  2018: 'Starting Blyth Repair',
+  2019: 'Repairs and customer support',
+  2020: 'Running Blyth Repair',
+  2021: 'Document scanning and quality checks',
+  2022: 'Joining Verisure and moving into IT support',
+  2023: 'Mobile contracts and device records',
+  2024: 'Promotion to senior helpdesk and server recovery',
+  2025: 'Windows rollout and branch Wi-Fi upgrades',
+  2026: 'Microsoft IT bot, automation and licensing',
 };
-export const years = Array.from({ length: 12 }, (_, i) => 2015 + i);
+export const years = Array.from({ length: 12 }, (_, i) => 2026 - i);
 export const dateLabel = (value: string): string =>
   value
     .split(' → ')
@@ -173,3 +175,8 @@ export const statusLabel = (s: string) =>
       planned: 'Planned',
     } as Record<string, string>
   )[s] ?? s;
+
+export const employers = employmentHistory.map((job) => ({
+  ...job,
+  period: dateLabel(job.from + ' → ' + job.to),
+}));

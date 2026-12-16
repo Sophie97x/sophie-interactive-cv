@@ -925,7 +925,7 @@
     },
     {
       "id": "p-homelab",
-      "title": "Homelab & self-hosted delivery",
+      "title": "Home lab and self-hosted services",
       "date": "",
       "year": null,
       "category": "personal",
@@ -940,7 +940,7 @@
         "macOS",
         "MacBook"
       ],
-      "description": "My Lenovo Tiny, big Dell rack server and MacBook. A playground for Linux, macOS, Proxmox and containers: somewhere to try things and learn how to fix them.",
+      "description": "I use a Lenovo Tiny, a Dell server and a MacBook to run services at home. I test new setups with Proxmox, Linux and Docker.",
       "kind": "project"
     },
     {
@@ -995,7 +995,7 @@
     },
     {
       "id": "p-agents",
-      "title": "Multi-agent development pipeline",
+      "title": "A shared task board for AI agents",
       "date": "",
       "year": null,
       "category": "personal",
@@ -1008,7 +1008,7 @@
         "launchd",
         "cron"
       ],
-      "description": "I put together a self-hosted team of AI agents with different jobs and a shared task board, then worked on keeping their workflow reliable.",
+      "description": "I gave each AI agent a different job and built a shared task board to track their progress and handovers.",
       "kind": "project"
     },
     {
@@ -1410,40 +1410,40 @@
   ],
   "skills": [
     {
-      "title": "Endpoint & device",
-      "description": "Setting up, managing and replacing PCs and mobiles with Autopilot, Intune, Entra ID, Knox and Jamf."
+      "title": "Device management",
+      "description": "I set up, manage and replace PCs and mobiles using Autopilot, Intune, Entra ID, Knox and Jamf."
     },
     {
-      "title": "Identity & access",
-      "description": "Sorting out accounts, permissions, group policies and stubborn login problems across Active Directory and Entra ID."
+      "title": "Accounts and access",
+      "description": "I fix sign-in and permission problems using Active Directory, Group Policy and Entra ID."
     },
     {
-      "title": "Networking & telecoms",
-      "description": "Branch Wi-Fi, Cisco kit, carrier moves and business mobiles, from supplier conversations to hands-on troubleshooting."
+      "title": "Networks and telecoms",
+      "description": "I troubleshoot Cisco Wi-Fi, manage business mobiles and coordinate changes between network providers."
     },
     {
-      "title": "Scripting & automation",
-      "description": "PowerShell, Python, Playwright and Power Automate for the jobs nobody wants to repeat by hand."
+      "title": "Scripting and automation",
+      "description": "I automate repetitive work with PowerShell, Python, Playwright and Power Automate."
     },
     {
       "title": "AI for IT support",
-      "description": "Designing Microsoft Copilot conversations, writing clear instructions and testing when the bot should hand a problem over to a person."
+      "description": "I design Microsoft Copilot conversations and test when the bot should pass a problem to IT."
     },
     {
-      "title": "Cloud, licensing & assets",
-      "description": "Keeping software licences, assets, supplier renewals and budgets organised and useful."
+      "title": "Licences and assets",
+      "description": "I track equipment, review software licences and manage supplier renewals and budgets."
     },
     {
-      "title": "Service & contact centre",
-      "description": "Helping colleagues, solving incidents and keeping contact-centre tools, reports and guides working for the team."
+      "title": "Contact centre",
+      "description": "I investigate call quality issues and maintain live reports and support guides."
     },
     {
-      "title": "Data & reporting",
-      "description": "Joining messy data together in Excel, building useful reports and turning spreadsheets into answers."
+      "title": "Data and reporting",
+      "description": "I use Excel to match device records to owners and report costs by department."
     },
     {
-      "title": "Infrastructure & platforms",
-      "description": "Windows Server, Linux, Proxmox and Docker, plus the hardware, networking and troubleshooting underneath."
+      "title": "Servers and hosting",
+      "description": "I troubleshoot Windows Server and use Linux, Proxmox and Docker in my home lab."
     }
   ]
 }

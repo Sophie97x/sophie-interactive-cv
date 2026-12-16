@@ -1,6 +1,5 @@
 .theme-toggle,
-.room-menu summary,
-.back-to-attic {
+.room-menu summary {
   display: grid;
   place-items: center;
   width: 42px;
@@ -52,20 +51,9 @@
 .room-menu-content hr {
   border-color: var(--line);
 }
-.back-to-attic {
-  position: fixed;
-  right: 20px;
-  bottom: max(20px, env(safe-area-inset-bottom));
-  z-index: 20;
-  box-shadow: 0 4px 20px #24152b26;
-}
 @media (max-width: 800px), (max-aspect-ratio: 1/1) and (max-width: 1150px) {
   .room-menu {
     top: 12px;
-  }
-  .back-to-attic {
-    right: 12px;
-    bottom: 12px;
   }
 }
 .panel-night {
@@ -96,70 +84,4 @@
 }
 .panel-night .room-entry {
   border-color: #51425a;
-}
-@media print {
-  .back-to-attic {
-    display: none;
-  }
-}
-.experience .year-section {
-  padding: 30px 0;
-  gap: 5%;
-}
-.experience .year-number {
-  font-size: 42px;
-}
-.experience .year-aside h3 {
-  font-size: 17px;
-  margin-top: 6px;
-}
-.experience .year-count {
-  display: none;
-}
-.experience .milestone-list {
-  gap: 8px;
-}
-.experience .compact-milestone {
-  padding: 0 18px;
-}
-.experience .milestone-toggle {
-  padding: 17px 0;
-  color: #e1e7d9;
-  font-size: 16px;
-  line-height: 1.4;
-  align-items: center;
-  gap: 16px;
-}
-.milestone-toggle [data-slot='accordion-trigger-icon'] {
-  display: none !important;
-}
-.milestone-plus {
-  flex-shrink: 0;
-  color: #c8f477;
-  transition: transform 0.2s;
-}
-.milestone-toggle[aria-expanded='true'] .milestone-plus {
-  transform: rotate(45deg);
-}
-.milestone-body {
-  padding-bottom: 18px;
-}
-.milestone-body > p {
-  color: #a7b39e;
-  font-size: 16px;
-  line-height: 1.7;
-  margin-top: 12px;
-}
-@media print {
-  .compact-milestone [data-slot='accordion-content'] {
-    display: block !important;
-    height: auto !important;
-    content-visibility: visible !important;
-  }
-  .milestone-body {
-    height: auto !important;
-  }
-  .milestone-plus {
-    display: none;
-  }
 }

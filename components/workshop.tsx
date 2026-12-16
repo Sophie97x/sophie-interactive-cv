@@ -347,7 +347,7 @@ export default function Workshop() {
       : selectedProject?.kind === 'ongoing'
         ? { href: '#responsibilities', label: 'See my responsibilities' }
         : gallery === 'work' || focus === 'desk' || focus === 'repair'
-          ? { href: '#journey', label: 'See my career timeline' }
+          ? { href: '#journey', label: 'See my work experience' }
           : { href: '#projects', label: 'See all personal projects' };
   const chosen = focus ? roomCopy[focus] : null;
   const entries = chosen
@@ -365,7 +365,7 @@ export default function Workshop() {
         (plain ? ' plain-experience' : '')
       }
     >
-      <a className="skip-link" href="#top">
+      <a className="skip-link" href="#cv">
         Skip to my CV
       </a>
       <section
@@ -398,7 +398,7 @@ export default function Workshop() {
               GitHub <ArrowUpRight size={14} />
             </a>
           </nav>
-          <a className="read-cv" href="#top">
+          <a className="read-cv" href="#cv">
             Read my CV <ArrowDown size={15} />
           </a>
           <button
@@ -667,27 +667,35 @@ export default function Workshop() {
         )}
       </section>
       <div className="reading-banner">
-        <button onClick={back}>
-          <Home size={16} /> {plain ? 'Explore my room' : 'Back to my room'}
+        <button className="back-to-attic" onClick={back}>
+          <Home size={16} />
+          <span className="cv-wide">
+            {plain ? 'Explore my room' : 'Back to my room'}
+          </span>
+          <span className="cv-short">Room</span>
         </button>
-        <a href={sitePath('edit/')}>
-          <Sparkles size={15} /> Make your own room
+        <a href="#cv" className="cv-wide">
+          <ArrowUp size={16} /> CV overview
         </a>
-        <button onClick={() => window.print()}>
-          <Printer size={16} /> Print / save PDF
+        <a href="#cv-sections" className="cv-short">
+          Sections
+        </a>
+        <button
+          className="cv-theme"
+          onClick={() => setNight((v) => !v)}
+          aria-label={night ? 'Use light mode for CV' : 'Use dark mode for CV'}
+          aria-pressed={night}
+        >
+          {night ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+        <button className="cv-print" onClick={() => window.print()}>
+          <Printer size={16} />{' '}
+          <span className="cv-wide">Print / save PDF</span>
+          <span className="cv-short">Print / PDF</span>
         </button>
       </div>
-      {!visible && !plain && (
-        <button
-          className="back-to-attic"
-          aria-label="Back to my room"
-          onClick={back}
-        >
-          <ArrowUp size={20} />
-        </button>
-      )}
       <div className="reading-area">
-        <Portfolio />
+        <Portfolio plain={plain} />
       </div>
       <Sheet
         open={!!focus || !!selectedProject}

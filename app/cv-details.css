@@ -1,256 +1,431 @@
-.cv-heading {
-  padding-top: 60px;
-  padding-bottom: 35px;
+/* Match the room's paper and ink colours, including the plain CV link. */
+.experience {
+  --cv-paper: #fffcfa;
+  --cv-ink: #2e2835;
+  --cv-body: #463f4d;
+  --cv-muted: #655c6e;
+  --cv-accent: #206352;
+  --cv-line: #e0dbe1;
+  --cv-tint: #eef5f0;
+  --cv-bar: #f7f2f7;
 }
-.cv-heading h2 {
-  font-size: clamp(28px, 3vw, 42px);
-  margin: 18px 0;
-  letter-spacing: -0.035em;
-  line-height: 1.2;
+.experience.night {
+  --cv-paper: #211d29;
+  --cv-ink: #faf5fc;
+  --cv-body: #e4dce8;
+  --cv-muted: #c5bccc;
+  --cv-accent: #a0e1ca;
+  --cv-line: #494250;
+  --cv-tint: #233632;
+  --cv-bar: #302839;
 }
-.cv-heading h2 span {
-  color: #8e998a;
+.portfolio {
+  background: var(--cv-paper);
+  color: var(--cv-body);
+  font:
+    1.0625rem/1.6 Arial,
+    Helvetica,
+    sans-serif;
+  overflow-wrap: anywhere;
+  color-scheme: light;
 }
-.cv-heading > p:last-child {
-  font-size: 13px;
-  color: #9ca794;
+.night .portfolio {
+  color-scheme: dark;
 }
-.hobby-year {
-  margin-top: 25px;
-  padding: 25px;
-  border: 1px solid #394331;
-  border-radius: 10px;
-  background: #20271e;
+html:has(.portfolio) {
+  scroll-padding-top: 4.25rem;
 }
-.hobby-year > p {
-  margin-bottom: 15px;
+.portfolio main {
+  max-width: 67rem;
+  padding: 0 clamp(1.2rem, 5vw, 3rem);
+  margin: auto;
 }
-.hobby-year button {
-  width: 100%;
-  text-align: left;
-  padding: 14px 0;
-  display: flex;
-  gap: 16px;
+.portfolio a,
+.portfolio summary {
+  color: var(--cv-accent);
+  cursor: pointer;
+}
+.portfolio a {
+  display: inline-flex;
   align-items: center;
-  border-bottom: 1px solid #394331;
-  font-size: 14px;
+  gap: 0.45rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
 }
-.hobby-year button:hover {
-  color: #c8f477;
+.portfolio a:hover {
+  text-decoration-thickness: 2px;
 }
-.hobby-year time {
-  min-width: 100px;
-  color: #a2b095;
-  font: 11px var(--font-mono);
+.portfolio :is(summary, a):focus-visible,
+.experience .reading-banner :focus-visible {
+  outline: 3px solid var(--cv-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
-.hobby-year button svg {
-  margin-left: auto;
-  flex-shrink: 0;
+.portfolio :is(h2, h3, strong, dt) {
+  color: var(--cv-ink);
+  font-weight: 600;
 }
-.responsibilities .tags {
-  margin-top: 20px;
+.portfolio h2 {
+  font:
+    400 clamp(1.9rem, 3.4vw, 2.35rem)/1.16 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  margin-bottom: 1.25rem;
 }
-.project-date {
-  font: 11px/1.6 var(--font-mono);
-  color: #b6c6a5 !important;
-  margin: 15px 0;
+.portfolio h3 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
 }
-.print-only {
+.portfolio ul {
+  list-style: disc;
+  padding-left: 1.25em;
+  margin: 0.7em 0 0;
+}
+.portfolio li + li {
+  margin-top: 0.45em;
+}
+.portfolio li::marker {
+  color: var(--cv-accent);
+}
+.cv-profile {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1.1rem 2rem;
+  align-items: center;
+  padding: 2.6rem 0 2rem;
+  border-bottom: 1px solid var(--cv-line);
+}
+.cv-profile .cv-name {
+  font:
+    400 clamp(2.65rem, 5vw, 3.7rem)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  color: var(--cv-ink);
+  margin: 0 0 0.4rem;
+}
+.cv-role {
+  color: var(--cv-accent);
+  font-size: clamp(1.15rem, 2vw, 1.35rem);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.cv-contact {
+  display: grid;
+  gap: 0.35em;
+  font-size: 1rem;
+}
+.cv-contact span {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.cv-contact .cv-print-url {
   display: none;
 }
-@media (max-width: 700px) {
-  .hobby-year {
-    padding: 18px;
-  }
-  .hobby-year button {
-    gap: 10px;
-    font-size: 13px;
-  }
-  .hobby-year time {
-    min-width: 80px;
-    font-size: 10px;
-  }
+.cv-intro {
+  grid-column: 1 / -1;
+  max-width: 71ch;
+  text-wrap: pretty;
 }
-@media print {
-  .year-number,
-  .small-date,
-  .career-overview p,
-  .context-strip span,
-  .card-meta span {
-    color: #333 !important;
-  }
-  .print-only {
-    display: block;
-  }
-  .project-summary {
-    display: none;
-  }
-  .cv-heading h2 {
-    font-size: 24pt;
-  }
-  .cv-heading h2 span,
-  .cv-heading > p:last-child,
-  .hobby-year time,
-  .project-date {
-    color: #333 !important;
-  }
-  .hobby-year {
-    background: white;
-    color: #222;
-  }
-  .hobby-year button {
-    break-inside: avoid;
-  }
-  .responsibilities article {
-    break-inside: avoid;
-    border-color: #bbb;
-  }
-}
-.cv-heading > p:not(.eyebrow) {
-  color: #bdc7b6;
-  font-size: 17px;
-  max-width: 670px;
-  line-height: 1.7;
+.cv-layout {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 4.75rem);
+  align-items: start;
 }
 .cv-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px 23px;
-  margin-top: 24px;
+  position: sticky;
+  top: 5rem;
+  padding-block: 1.85rem;
+  display: grid;
+  gap: 0.15rem;
 }
 .cv-links a {
-  padding: 9px 0;
-  color: var(--lime);
-  font-size: 15px;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-  text-decoration-color: #c8f47766;
+  gap: 0.8em;
+  font-size: 1rem;
+  font-weight: 500;
+  min-height: 2.8rem;
+  text-decoration: none;
+  color: var(--cv-body);
+}
+.cv-links svg {
+  color: var(--cv-accent);
 }
 .cv-links a:hover {
-  text-decoration-color: currentColor;
+  text-decoration: underline;
 }
-.ai-story {
+.cv-block {
+  padding: 2.25rem 0;
+}
+.cv-block + .cv-block,
+.cv-job + .cv-job,
+.cv-example + .cv-example,
+.cv-skills > div + div,
+.portfolio details {
+  border-top: 1px solid var(--cv-line);
+}
+.cv-job + .cv-job,
+.cv-example + .cv-example {
+  margin-top: 1.4rem;
+  padding-top: 1.4rem;
+}
+.cv-job-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+}
+.cv-job-header h3 {
+  font-size: 1.42rem;
+}
+.cv-job-header span {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  color: var(--cv-muted);
+}
+.cv-job-role {
+  margin: 0.18rem 0 0.55rem;
+  color: var(--cv-accent);
+  font-weight: 600;
+}
+.cv-skills > div {
   display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 8%;
-  align-items: start;
-  border-bottom: 1px solid var(--line, #303830);
-  background: linear-gradient(110deg, #202924, #171b1c);
-  padding-block: clamp(48px, 6vw, 90px);
+  grid-template-columns: 30% minmax(0, 1fr);
+  gap: 1.4rem;
+  padding: 0.85rem 0;
 }
-.ai-feature .eyebrow {
+.cv-skills > div:first-child {
+  padding-top: 0;
+}
+.cv-skills > div:last-child {
+  padding-bottom: 0;
+}
+.cv-bot {
+  padding: clamp(1.1rem, 3vw, 1.7rem);
+  background: var(--cv-tint);
+  border-radius: 0.9rem;
+}
+.cv-bot h3 {
+  display: flex;
+  gap: 0.55rem;
+  color: var(--cv-accent);
+  align-items: center;
+  margin-bottom: 0.5em;
+}
+.cv-example h3 {
+  margin-bottom: 0.35rem;
+  font-size: 1.125rem;
+}
+.cv-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25em 0.85em;
+  color: var(--cv-muted);
+  font-size: 0.92rem;
+  margin-top: 0.45rem;
+}
+.cv-tools:empty {
+  display: none;
+}
+.cv-more {
+  margin-block: 1.25rem 0;
+}
+.cv-archive > p {
+  margin-block: -0.65rem 1.25rem;
+}
+.portfolio summary {
+  list-style: none;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.8rem;
+  padding: 0.95rem 0;
+  font-weight: 500;
 }
-.ai-feature h2 {
-  font-size: clamp(34px, 3.6vw, 56px);
-  margin: 20px 0;
-  line-height: 1.13;
-  text-wrap: balance;
+.portfolio summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
-.ai-feature p:last-child,
-.ai-examples p {
-  color: #bdc7b6;
-  font-size: 16px;
-  line-height: 1.7;
+.portfolio summary::-webkit-details-marker {
+  display: none;
 }
-.ai-feature p:last-child {
-  font-size: 18px;
+.portfolio summary svg {
+  margin-left: auto;
 }
-.ai-examples {
-  display: grid;
-  gap: 22px;
+.portfolio details[open] > summary svg {
+  transform: rotate(180deg);
 }
-.ai-examples article {
+.portfolio details[open] {
+  padding-bottom: 1.5rem;
+}
+.cv-end {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1rem;
+  padding: 1.75rem 0 2.5rem;
+  border-top: 1px solid var(--cv-line);
+  background: transparent;
 }
-.ai-examples article + article {
-  padding-top: 22px;
-  border-top: 1px solid #3e483d;
-}
-.ai-examples article > span {
-  font: 13px/2 var(--font-mono);
-  color: var(--lime);
-}
-.ai-examples h3 {
-  font-size: 19px;
-  margin-bottom: 6px;
-  line-height: 1.4;
-}
-@media (max-width: 800px) {
-  .ai-story {
-    grid-template-columns: 1fr;
-    gap: 32px;
+@media screen and (max-width: 800px) {
+  .cv-layout {
+    display: block;
   }
-  .ai-feature p:last-child {
-    font-size: 16px;
+  .cv-profile {
+    grid-template-columns: 1fr;
+    gap: 0.8rem;
+    padding-block: 1.65rem 1.3rem;
+  }
+  .cv-contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 1.25rem;
+    font-size: 0.95rem;
   }
   .cv-links {
-    gap: 4px 18px;
+    position: static;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 0.35rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--cv-line);
   }
-  .cv-heading {
-    padding-block: 38px 10px;
+  .cv-links a {
+    font-size: 0.95rem;
+    color: var(--cv-accent);
+    text-decoration: underline;
   }
-  .context-strip strong {
-    font-size: clamp(22px, 5vw, 30px);
-    white-space: nowrap;
+  .cv-block {
+    padding-block: 1.75rem;
   }
-  .context-strip > div {
-    gap: 10px;
-    flex-wrap: wrap;
+}
+@media screen and (max-width: 600px) {
+  .cv-skills > div {
+    display: block;
+  }
+  .cv-job-header {
+    display: block;
+  }
+  .cv-links svg {
+    display: none;
+  }
+  .cv-skills dt {
+    margin-bottom: 0.2rem;
+  }
+  .cv-archive summary {
+    align-items: baseline;
+  }
+}
+@media screen and (max-width: 370px) {
+  .cv-links {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media screen and (max-height: 480px) {
+  .cv-links {
+    position: static;
   }
 }
 @media print {
-  .cv-links {
-    display: none;
+  @page {
+    size: A4;
+    margin: 15mm 17mm;
   }
-  .ai-story {
+  .experience .portfolio {
+    --cv-paper: white;
+    --cv-ink: #141216;
+    --cv-body: #222;
+    --cv-muted: #333;
+    --cv-accent: #194e41;
+    --cv-line: #ccc;
+    color-scheme: light;
+    font:
+      11pt/1.38 Arial,
+      sans-serif;
+  }
+  .portfolio main,
+  .cv-block,
+  .cv-bot {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    background: white;
+  }
+  .cv-layout {
     display: block;
-    background: none;
-    padding-block: 20px;
+  }
+  .cv-links,
+  .cv-end,
+  .cv-more,
+  .cv-archive,
+  .portfolio #projects,
+  .portfolio svg,
+  [data-slot='sheet-overlay'] {
+    display: none !important;
+  }
+  .cv-profile {
+    padding: 0 0 12pt;
+    gap: 10pt;
+  }
+  .cv-profile .cv-name {
+    font-size: 26pt;
+  }
+  .cv-role {
+    font-size: 14pt;
+  }
+  .cv-contact {
+    font-size: 11pt;
+    gap: 1pt;
+  }
+  .cv-contact .cv-print-url {
+    display: inline;
+  }
+  .cv-intro {
+    max-width: none;
+  }
+  .portfolio h2 {
+    font:
+      bold 16pt/1.2 Arial,
+      sans-serif;
+    letter-spacing: normal;
+    margin: 12pt 0 8pt;
+  }
+  .portfolio .cv-block h3 {
+    font-size: 12pt;
+  }
+  .cv-job,
+  .cv-bot,
+  .cv-skills > div,
+  .portfolio li {
     break-inside: avoid;
   }
-  .ai-feature h2 {
-    font-size: 24pt;
+  .cv-job-header span {
+    font-size: 11pt;
   }
-  .ai-examples {
-    gap: 10px;
-    margin-top: 12px;
+  .cv-job + .cv-job {
+    margin-top: 10pt;
+    padding-top: 10pt;
   }
-  .ai-examples article + article {
-    padding-top: 8px;
+  .cv-job-role {
+    margin: 1pt 0 4pt;
   }
-  .cv-heading > p:not(.eyebrow),
-  .ai-feature p:last-child,
-  .ai-examples p,
-  .ai-examples article > span,
-  .experience .milestone-toggle,
-  .milestone-body > p {
-    color: #222;
-    font-size: 10pt;
+  .cv-block + .cv-block {
+    border: none;
   }
-}
-@media screen and (max-width: 800px) {
-  .experience .reading-banner {
-    position: sticky;
-    top: 0;
-    z-index: 15;
-    padding-block: 4px;
+  .portfolio #skills {
+    break-before: page;
   }
-  .experience .year-nav {
-    top: 50px;
+  .cv-skills > div {
+    padding: 4pt 0;
+    gap: 10pt;
   }
-  .experience .back-to-attic {
-    display: none;
+  .portfolio li + li {
+    margin-top: 3pt;
   }
-  .experience .context-strip > div {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-  .experience .context-strip span {
-    max-width: 100%;
+  .portfolio ul {
+    margin-top: 5pt;
   }
 }
