@@ -70,6 +70,10 @@ import {
   ongoing,
   projects,
   workProjects,
+  employers,
+  years,
+  yearTitles,
+  skills,
   dateLabel,
   categories,
 } from '../content/index.ts';
@@ -258,6 +262,14 @@ assert.ok(
   'Typing visibly depresses keys',
 );
 assert.equal(milestones.length, 61);
+assert.equal(employers[0].to, 'Present');
+assert.equal(employers[0].period, 'Aug 2022 – Present');
+assert.ok(employers.every((job, i) => !i || job.from < employers[i - 1].from));
+assert.ok(
+  years.every((year, i) => yearTitles[year] && (!i || year < years[i - 1])),
+);
+assert.ok(milestones.every((item) => years.includes(item.year)));
+assert.ok(skills.every((skill) => skill.description.split(/\s+/).length <= 22));
 assert.equal(aiShelf[0].id, 'm-microsoft-it-bot');
 assert.equal(workProjects[0], aiShelf[0]);
 assert.match(aiShelf[0].description, /Microsoft Copilot/);
@@ -387,7 +399,26 @@ if (existsSync('dist/client/index.html')) {
       html.includes(`id="${p.id}"`),
       `Missing SSR entry ${p.id}; rebuild first`,
     );
-  assert.ok(html.includes('SOPHIE WILSON'));
+  assert.match(html, /class="cv-name">Sophie Wilson</);
+  assert.ok(html.includes('id="cv"'));
+  assert.ok(html.includes('href="#cv"'));
+  assert.ok(!html.includes('href="#top"'));
+  const positions = [
+    'journey',
+    'skills',
+    'ai-at-work',
+    'education',
+    'projects',
+    'timeline',
+  ].map((id) => html.indexOf('id="' + id + '"'));
+  assert.ok(
+    positions.every(
+      (start, i) => start >= 0 && (!i || start > positions[i - 1]),
+    ),
+    'Show recent work and skills before the full archive',
+  );
+  assert.ok(html.includes('Aug 2022 – Present'));
+  for (const year of years) assert.ok(html.includes('id="y' + year + '"'));
   assert.ok(html.includes('id="ai-at-work"'));
   for (const item of aiShelf) assert.ok(html.includes(item.title));
 }

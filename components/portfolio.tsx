@@ -1,414 +1,258 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
-import { ArrowUpRight, Bot, Printer, Code2, Plus } from 'lucide-react';
+import { useEffect } from 'react';
 import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from '@/components/ui/accordion';
+  ArrowUp,
+  ArrowUpRight,
+  Bot,
+  BriefcaseBusiness,
+  ChevronDown,
+  Code2,
+  GraduationCap,
+  MapPin,
+  Wrench,
+  History,
+} from 'lucide-react';
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
-import {
-  milestones,
   aiExamples,
+  employers,
   itBot,
+  milestones,
   ongoing,
   projects,
   skills,
-  employers,
+  statusLabel,
   years,
   yearTitles,
-  categories,
-  statusLabel,
   type Entry,
 } from '@/content';
+import { sitePath } from '@/lib/site';
 
-export default function Portfolio() {
-  const [activeYear, setActiveYear] = useState(2026);
-  const [selected, setSelected] = useState<Entry | null>(null);
+const sections = [
+  { id: 'journey', title: 'Experience', Icon: BriefcaseBusiness },
+  { id: 'skills', title: 'Skills', Icon: Wrench },
+  { id: 'ai-at-work', title: 'AI at work', Icon: Bot },
+  { id: 'education', title: 'Qualifications', Icon: GraduationCap },
+  { id: 'projects', title: 'Projects', Icon: Code2 },
+  { id: 'timeline', title: 'Full timeline', Icon: History },
+];
+const selectedIds = ['p-homelab', 'p-agents'];
+const selectedProjects = selectedIds.map((id) =>
+  projects.find((p) => p.id === id)!,
+);
+const otherProjects = projects.filter((p) => !selectedIds.includes(p.id));
+
+function Example({ item }: { item: Entry }) {
+  return (
+    <article id={item.id} className="cv-example">
+      <h3>{item.title}</h3>
+      <p>{item.description}</p>
+      <div className="cv-tools">
+        {item.kind === 'project' && <strong>{statusLabel(item.status)}</strong>}
+        {item.stack.length > 0 && <span>{item.stack.join(' · ')}</span>}
+        {item.metrics.map((metric) => (
+          <span key={metric}>{metric}</span>
+        ))}
+        {item.url && (
+          <a href={item.url} aria-label={'Visit ' + item.title}>
+            Visit project <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function Timeline() {
+  return (
+    <section id="timeline" className="cv-block cv-archive">
+      <h2>Full career timeline</h2>
+      <p>Choose a year to see the work I did.</p>
+      {years.map((year) => {
+        const entries = milestones.filter((m) => m.year === year).reverse();
+        const employer = employers.find(
+          (e) =>
+            e.from.slice(0, 4) <= String(year) &&
+            e.to.slice(0, 4) >= String(year),
+        );
+        return (
+          <details id={'y' + year} key={year}>
+            <summary>
+              <strong>{year}</strong> {yearTitles[year]}
+              <ChevronDown size={18} aria-hidden="true" />
+            </summary>
+            {entries.map((item) => (
+              <Example item={item} key={item.id} />
+            ))}
+            {!entries.length && employer && <p>{employer.detail}</p>}
+          </details>
+        );
+      })}
+    </section>
+  );
+}
+
+export default function Portfolio({ plain }: { plain: boolean }) {
+  const Name = plain ? 'h1' : 'h2';
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries.find((e) => e.isIntersecting);
-        if (entry) setActiveYear(Number(entry.target.id.slice(1)));
-      },
-      { rootMargin: '-15% 0px -65% 0px' },
-    );
-    document
-      .querySelectorAll('.year-section')
-      .forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
+    // Keep shared links to older entries usable even inside a closed list.
+    function revealEntry() {
+      // Some routers treat the old #top anchor as a request for the room.
+      const legacy = location.hash === '#top';
+      const target = document.getElementById(
+        legacy ? 'cv' : location.hash.slice(1),
+      );
+      if (!target?.closest('.portfolio')) return;
+      const list = target.closest('details');
+      if (list) list.open = true;
+      if (list || legacy || plain)
+        target.scrollIntoView({ behavior: 'instant' });
+    }
+    revealEntry();
+    window.addEventListener('hashchange', revealEntry);
+    return () => window.removeEventListener('hashchange', revealEntry);
+  }, [plain]);
   return (
     <div className="portfolio">
-      <noscript>
-        <style>
-          {
-            '.compact-milestone [data-slot="accordion-content"]{display:block!important;height:auto!important;content-visibility:visible!important}.milestone-body{height:auto!important}.milestone-plus{display:none}'
-          }
-        </style>
-      </noscript>
-      <main id="top" tabIndex={-1}>
-        <div className="cv-heading section-wrap">
-          <p className="eyebrow">SOPHIE WILSON · HEBBURN, UK</p>
-          <h2>Senior Helpdesk Technician</h2>
-          <p>
-            I support colleagues across the UK and Ireland, from fixing sign-in
-            issues to rolling out new devices. I also build tools that make the
-            helpdesk’s work simpler.
+      <main id="cv" tabIndex={-1}>
+        <header className="cv-profile">
+          <div>
+            <Name className="cv-name">Sophie Wilson</Name>
+            <p className="cv-role">Senior Helpdesk Technician</p>
+          </div>
+          <div className="cv-contact">
+            <span>
+              <MapPin size={16} aria-hidden="true" /> Hebburn, UK
+            </span>
+            <a href="https://github.com/Sophie97x">
+              github.com/Sophie97x <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+            <a className="cv-print-url" href="https://cv.sophiewilson.site/">
+              cv.sophiewilson.site
+            </a>
+          </div>
+          <p className="cv-intro">
+            I help Verisure colleagues across the UK and Ireland with account
+            access and Windows PCs. I also automate helpdesk tasks and built an
+            IT support bot in Microsoft Copilot.
           </p>
-          <nav className="cv-links" aria-label="CV sections">
-            <a href="#journey">Experience</a>
-            <a href="#ai-at-work">AI at work</a>
-            <a href="#responsibilities">Responsibilities</a>
-            <a href="#projects">Personal projects</a>
-            <a href="#skills">Skills</a>
-            <a href="#education">Qualifications</a>
-          </nav>
-        </div>
-        <section className="context-strip" aria-label="Career at a glance">
-          <div>
-            <strong>{employers.length}</strong>
-            <span>career chapters</span>
-          </div>
-          <div>
-            <strong>2</strong>
-            <span>promotions at Verisure</span>
-          </div>
-          <div>
-            <strong>{milestones.length}</strong>
-            <span>career highlights</span>
-          </div>
-          <div>
-            <strong>UK &amp; IE</strong>
-            <span>business support</span>
-          </div>
-        </section>
-        <section
-          id="ai-at-work"
-          className="ai-story section-wrap"
-          aria-labelledby="ai-title"
-        >
-          <div className="ai-feature">
-            <p className="eyebrow">
-              <Bot aria-hidden="true" size={22} /> AI AT WORK
-            </p>
-            <h2 id="ai-title">My {itBot.title}</h2>
-            <p>{itBot.description}</p>
-          </div>
-          <div className="ai-examples">
-            {aiExamples.map((item, index) => (
-              <article key={item.id}>
-                <span aria-hidden="true">0{index + 1}</span>
-                <div>
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section id="journey" className="journey section-wrap">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">01 / EXPERIENCE</p>
-              <h2>Career timeline</h2>
-            </div>
-            <p>
-              Pick a year or an employer, then open a highlight to see what I
-              did.
-            </p>
-          </div>
-          <nav className="year-nav" aria-label="Jump to year">
-            {years.map((y) => (
-              <a
-                key={y}
-                href={'#y' + y}
-                className={activeYear === y ? 'active' : ''}
-                onClick={() => setActiveYear(y)}
-              >
-                {y}
-                <span />
+        </header>
+        <div className="cv-layout">
+          <nav id="cv-sections" className="cv-links" aria-label="CV sections">
+            {sections.map(({ id, title, Icon }) => (
+              <a key={id} href={'#' + id}>
+                <Icon size={17} aria-hidden="true" />
+                {title}
               </a>
             ))}
           </nav>
-          <div className="career-overview">
-            {employers.map((e) => (
-              <a
-                href={'#y' + e.from.slice(0, 4)}
-                key={e.id}
-                style={{ '--item-color': e.color } as CSSProperties}
-              >
-                <span className="timeline-dot" />
-                <span className="small-date">
-                  {e.from.slice(0, 4)} –{' '}
-                  {e.to.slice(0, 4) === 'Pres' ? 'Present' : e.to.slice(0, 4)}
-                </span>
-                <h3>{e.name}</h3>
-                <p>{e.role}</p>
-              </a>
-            ))}
-          </div>
-          <div className="years-content">
-            {years.map((y) => (
-              <section id={'y' + y} key={y} className="year-section">
-                <div className="year-aside">
-                  <span className="year-number">{y}</span>
-                  <h3>{yearTitles[y]}</h3>
-                  <span className="year-count">
-                    {milestones.filter((m) => m.year === y).length} career
-                    milestones
-                  </span>
-                </div>
-                <Accordion
-                  className="milestone-list"
-                  multiple
-                  defaultValue={[]}
-                  keepMounted
-                >
-                  {milestones
-                    .filter((m) => m.year === y)
-                    .map((m) => (
-                      <AccordionItem
-                        className="milestone-card compact-milestone"
-                        key={m.id}
-                        id={m.id}
-                        value={m.id}
-                      >
-                        <AccordionTrigger className="milestone-toggle">
-                          <span>{m.title}</span>
-                          <Plus className="milestone-plus" size={18} />
-                        </AccordionTrigger>
-                        <AccordionContent className="milestone-body">
-                          <div className="card-meta">
-                            <span
-                              style={{ color: categories[m.category]?.color }}
-                            >
-                              {categories[m.category]?.label}
-                            </span>
-                          </div>
-                          <p>{m.description}</p>
-                          {m.metrics.length > 0 && (
-                            <div className="metrics">
-                              {m.metrics.map((x) => (
-                                <span key={x}>{x}</span>
-                              ))}
-                            </div>
-                          )}
-                        </AccordionContent>
-                      </AccordionItem>
-                    ))}
-                  {!milestones.some((m) => m.year === y) && (
-                    <AccordionItem
-                      className="milestone-card compact-milestone quiet-card"
-                      value={`quiet-${y}`}
-                    >
-                      <AccordionTrigger className="milestone-toggle">
-                        <span>
-                          {y === 2017 ? 'Procter & Gamble' : 'Blyth Repair'}
-                        </span>
-                        <Plus className="milestone-plus" size={18} />
-                      </AccordionTrigger>
-                      <AccordionContent className="milestone-body">
-                        <p className="eyebrow">CONTINUING THE CHAPTER</p>
-                        <p>
-                          {y === 2017
-                            ? employers[0].detail
-                            : employers[1].detail}
-                        </p>
-                      </AccordionContent>
-                    </AccordionItem>
+          <div className="cv-body">
+            <section id="journey" className="cv-block">
+              <h2>Work experience</h2>
+              {employers.map((job) => (
+                <article key={job.id} className="cv-job">
+                  <div className="cv-job-header">
+                    <h3>{job.name}</h3>
+                    <span>{job.period}</span>
+                  </div>
+                  <p className="cv-job-role">{job.role}</p>
+                  <p>{job.detail}</p>
+                  {job.highlights && (
+                    <ul>
+                      {job.highlights.map((point) => (
+                        <li key={point}>{point}</li>
+                      ))}
+                    </ul>
                   )}
-                </Accordion>
-              </section>
-            ))}
-          </div>
-        </section>
-        <section
-          id="responsibilities"
-          className="section-wrap responsibilities"
-        >
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">BETWEEN THE MILESTONES</p>
-              <h2>Day-to-day responsibilities</h2>
-            </div>
-            <p>
-              The fixes, improvements and everyday jobs that keep things moving.
-            </p>
-          </div>
-          <div className="skill-grid">
-            {ongoing.map((p) => (
-              <article key={p.id} id={p.id}>
-                <p className="eyebrow">
-                  {categories[p.category]?.label} · {statusLabel(p.status)}
-                </p>
-                <h3>{p.title}</h3>
-                <p>{p.description}</p>
-                <div className="tags">
-                  {p.stack.map((s) => (
-                    <span key={s}>{s}</span>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section id="projects" className="projects section-wrap">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">02 / OUTSIDE THE DAY JOB</p>
-              <h2>Personal projects</h2>
-            </div>
-            <p>
-              I build things to understand them. Software, self-hosted systems,
-              radio hardware and the small tools that make life easier.
-            </p>
-          </div>
-          <div className="project-grid">
-            {projects.map((p, i) => (
-              <button
-                className="project-card"
-                id={p.id}
-                key={p.id}
-                onClick={() => setSelected(p)}
-              >
-                <div className={'project-art art-' + (i % 4)}>
-                  <Code2 size={42} strokeWidth={1} />
-                  <span className="project-index">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                </div>
-                <div className="project-info">
-                  <div className="card-meta">
-                    <span>{statusLabel(p.status)}</span>
-                    <ArrowUpRight size={18} />
-                  </div>
-                  <h3>{p.title}</h3>
-                  <p className="project-summary">
-                    {p.description.split(/(?<=\.)\s+/)[0]}
-                  </p>
-                  <p className="print-only">{p.description}</p>
-                  <div className="tags">
-                    {p.stack.slice(0, 3).map((t) => (
-                      <span key={t}>{t}</span>
-                    ))}
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-        <section id="skills" className="skills section-wrap">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">03 / THE TOOLKIT</p>
+                </article>
+              ))}
+              <details id="responsibilities" className="cv-more">
+                <summary>
+                  More examples of my day-to-day work{' '}
+                  <ChevronDown size={18} aria-hidden="true" />
+                </summary>
+                {ongoing.map((item) => (
+                  <Example item={item} key={item.id} />
+                ))}
+              </details>
+            </section>
+            <section id="skills" className="cv-block">
               <h2>Technical skills</h2>
-            </div>
-            <p>
-              A practical skill set built through real deployments, diagnosis
-              and delivery.
-            </p>
+              <dl className="cv-skills">
+                {skills.map((skill) => (
+                  <div key={skill.title}>
+                    <dt>{skill.title}</dt>
+                    <dd>{skill.description}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+            <section id="ai-at-work" className="cv-block">
+              <h2>AI at work</h2>
+              <div className="cv-bot">
+                <h3>
+                  <Bot size={23} aria-hidden="true" /> My {itBot.title}
+                </h3>
+                <p>{itBot.description}</p>
+                <ul>
+                  {aiExamples.map((item) => (
+                    <li key={item.id}>
+                      <strong>{item.title}.</strong> {item.description}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+            <section id="education" className="cv-block">
+              <h2>Qualifications</h2>
+              <ul>
+                <li>
+                  <strong>ITIL Foundation</strong> in IT service management
+                  (2016)
+                </li>
+                <li>
+                  <strong>Project Management Professional</strong> (PMP, 2016)
+                </li>
+                <li>
+                  <strong>Level 3 Diploma</strong> in Information and
+                  Communication Technology
+                </li>
+                <li>
+                  Customer Service Level 2, Warehousing Level 1 and Functional
+                  Skills Maths Levels 1 and 2
+                </li>
+              </ul>
+            </section>
+            <section id="projects" className="cv-block">
+              <h2>Personal projects</h2>
+              {selectedProjects.map((item) => (
+                <Example item={item} key={item.id} />
+              ))}
+              <details className="cv-more">
+                <summary>
+                  {otherProjects.length} more personal projects{' '}
+                  <ChevronDown size={18} aria-hidden="true" />
+                </summary>
+                {otherProjects.map((item) => (
+                  <Example item={item} key={item.id} />
+                ))}
+              </details>
+            </section>
+            <Timeline />
           </div>
-          <div className="skill-grid">
-            {skills.map((s, i) => (
-              <article key={s.title}>
-                <span className="small-date">0{i + 1}</span>
-                <h3>{s.title}</h3>
-                <p>{s.description}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section id="education" className="education section-wrap">
-          <p className="eyebrow">04 / THE FOUNDATIONS</p>
-          <h2>Education & qualifications.</h2>
-          <div className="education-list">
-            <p>
-              <span>2016</span>
-              <strong>ITIL Foundation</strong>
-              <span>IT service management</span>
-            </p>
-            <p>
-              <span>2016</span>
-              <strong>PMP — Project Management Professional</strong>
-              <span>Project management</span>
-            </p>
-            <p>
-              <strong>Diploma in ICT, Level 3</strong>
-              <span>College</span>
-            </p>
-            <p>
-              <strong>Further qualifications</strong>
-              <span>
-                Customer Service L2 · Warehousing L1 · Functional Skills Maths
-                L1 & L2
-              </span>
-            </p>
-          </div>
-        </section>
-        <footer className="section-wrap">
-          <p className="eyebrow">ALWAYS SOMETHING NEW TO FIGURE OUT.</p>
-          <h2>
-            Let’s build
-            <br />
-            <span>what’s next.</span>
-          </h2>
-          <a href="https://github.com/Sophie97x" className="footer-email">
-            Find me on GitHub <ArrowUpRight />
+        </div>
+        <footer className="cv-end">
+          <a href="#cv">
+            <ArrowUp size={16} aria-hidden="true" />
+            Back to CV overview
           </a>
-          <div className="footer-bottom">
-            <span>© 2026 Sophie Wilson</span>
-            <button onClick={() => window.print()}>
-              <Printer size={15} /> Print CV
-            </button>
-            <a href="#top">Back to the top ↑</a>
-          </div>
+          <a href={sitePath('edit/')}>
+            Make your own room <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
         </footer>
       </main>
-      <Dialog
-        open={!!selected}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-      >
-        <DialogContent className="project-dialog">
-          <DialogTitle>{selected?.title}</DialogTitle>
-          <DialogDescription>{selected?.description}</DialogDescription>
-          <div className="tags">
-            {selected?.stack.map((s) => (
-              <span key={s}>{s}</span>
-            ))}
-          </div>
-          <p>{selected && statusLabel(selected.status)}</p>
-          {selected?.url && (
-            <a
-              className="button-text"
-              href={selected.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Visit project <ArrowUpRight size={16} />
-            </a>
-          )}
-        </DialogContent>
-      </Dialog>
       <noscript>
-        <style>
-          {
-            '.workshop,.reading-banner,.hero-visual,.year-nav,.mode-control{display:none!important}.project-summary{display:none!important}.project-info .print-only{display:block!important}.project-card{cursor:default!important}'
-          }
-        </style>
-        <p className="noscript-note">
-          JavaScript is off. The complete CV and project descriptions are shown
-          above.
-        </p>
+        <style>{'.workshop,.reading-banner{display:none!important}'}</style>
       </noscript>
     </div>
   );
