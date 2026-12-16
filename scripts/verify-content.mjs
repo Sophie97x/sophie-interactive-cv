@@ -66,6 +66,7 @@ for (let t = 0; t <= PRINT_DURATION; t += 0.025) {
 }
 import {
   milestones,
+  aiShelf,
   ongoing,
   projects,
   workProjects,
@@ -256,26 +257,29 @@ assert.ok(
   ),
   'Typing visibly depresses keys',
 );
-assert.equal(milestones.length, 60);
+assert.equal(milestones.length, 61);
+assert.equal(aiShelf[0].id, 'm-microsoft-it-bot');
+assert.equal(workProjects[0], aiShelf[0]);
+assert.match(aiShelf[0].description, /Microsoft Copilot/);
+assert.equal(new Set(aiShelf.map((item) => item.id)).size, 4);
+for (const item of aiShelf) assert.ok(item.title && item.description);
 assert.equal(ongoing.length, 14);
 assert.equal(projects.length, 30);
-assert.equal(workProjects.length, 66);
-assert.equal(new Set(all.map((p) => p.id)).size, 104, 'Duplicate entries');
+assert.equal(workProjects.length, 67);
+assert.equal(new Set(all.map((p) => p.id)).size, 105, 'Duplicate entries');
 assert.equal(
   new Set(workProjects.map((p) => p.id)).size,
-  66,
+  67,
   'Duplicate work shelf pieces',
 );
 for (const p of all) {
   assert.ok(p.description.split(/\s+/).length <= 40, `Copy too long: ${p.id}`);
   assert.match(p.id, /^[mop]-[a-z0-9-]+$/);
-  assert.ok(
-    p.title && p.description,
-    `Missing details for ${p.id}`,
-  );
+  assert.ok(p.title && p.description, `Missing details for ${p.id}`);
   assert.ok(categories[p.category], `Unknown category ${p.category}`);
   assert.ok(
     [
+      'built',
       'live',
       'prototype',
       'abandoned',
@@ -384,7 +388,9 @@ if (existsSync('dist/client/index.html')) {
       `Missing SSR entry ${p.id}; rebuild first`,
     );
   assert.ok(html.includes('SOPHIE WILSON'));
+  assert.ok(html.includes('id="ai-at-work"'));
+  for (const item of aiShelf) assert.ok(html.includes(item.title));
 }
 console.log(
-  'PASS: 104 unique entries; chronology, shelves, status, privacy patterns and static HTML.',
+  'PASS: 105 unique entries; chronology, shelves, status, privacy patterns and static HTML.',
 );

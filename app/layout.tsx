@@ -7,9 +7,9 @@ import './attic-focus.css';
 import './studio.css';
 
 export const metadata: Metadata = {
-  title: 'Sophie Wilson — My attic',
+  title: 'Sophie Wilson — Senior Helpdesk Technician',
   description:
-    'Explore my journey through IT support, telecoms, automation, infrastructure and the things I build outside work.',
+    'Explore my CV, the IT bot I built in Microsoft Copilot, and my work in IT support, telecoms and automation.',
 };
 
 export default function RootLayout({

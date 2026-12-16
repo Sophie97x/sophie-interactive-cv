@@ -900,7 +900,8 @@ function CameraRig({
   }, [camera, gl, invalidate, onReady]);
   useEffect(() => {
     const p = places.find((p) => p.id === focus);
-    const mobile = size.width < 450;
+    // A short, wide phone canvas can fit the same view as a laptop.
+    const mobile = size.width < 450 && size.height > size.width;
     if (p) {
       target.current.set(p.position[0], p.position[1], p.position[2]);
       if (layout === 'mirrored') target.current.x *= -1;

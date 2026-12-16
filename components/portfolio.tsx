@@ -1,22 +1,13 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import {
-  ArrowUpRight,
-  ArrowDown,
-  MapPin,
-  Printer,
-  Layers3,
-  Code2,
-  Plus,
-} from 'lucide-react';
+import { ArrowUpRight, Bot, Printer, Code2, Plus } from 'lucide-react';
 import {
   Accordion,
   AccordionItem,
   AccordionTrigger,
   AccordionContent,
 } from '@/components/ui/accordion';
-import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
   DialogContent,
@@ -25,6 +16,8 @@ import {
 } from '@/components/ui/dialog';
 import {
   milestones,
+  aiExamples,
+  itBot,
   ongoing,
   projects,
   skills,
@@ -37,13 +30,9 @@ import {
 } from '@/content';
 
 export default function Portfolio() {
-  const [plain, setPlain] = useState(false);
   const [activeYear, setActiveYear] = useState(2026);
   const [selected, setSelected] = useState<Entry | null>(null);
   useEffect(() => {
-    // URL preferences are browser-only; keep the initial SSR render stable.
-    // oxlint-disable-next-line react/react-compiler
-    setPlain(new URLSearchParams(location.search).get('view') === 'plain');
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries.find((e) => e.isIntersecting);
@@ -56,15 +45,8 @@ export default function Portfolio() {
       .forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
-  const togglePlain = (checked: boolean) => {
-    setPlain(!checked);
-    const u = new URL(location.href);
-    if (checked) u.searchParams.delete('view');
-    else u.searchParams.set('view', 'plain');
-    history.replaceState(null, '', u);
-  };
   return (
-    <div className={plain ? 'portfolio plain' : 'portfolio'}>
+    <div className="portfolio">
       <noscript>
         <style>
           {
@@ -72,118 +54,27 @@ export default function Portfolio() {
           }
         </style>
       </noscript>
-      <a className="skip-link" href="#journey">
-        Skip to career timeline
-      </a>
-      <header className="topbar">
-        <a className="brand" href="#top" aria-label="Sophie Wilson, home">
-          <span className="monogram">
-            sw<span>.</span>
-          </span>
-          <span>
-            SOPHIE WILSON
-            <span className="brand-sub">INTERACTIVE CV / 2026</span>
-          </span>
-        </a>
-        <nav aria-label="Main navigation">
-          <a href="#journey">The journey</a>
-          <a href="#projects">The projects</a>
-          <a href="#skills">The skills</a>
-        </nav>
-        <a className="contact-link" href="https://github.com/Sophie97x">
-          Say hello <ArrowUpRight size={16} />
-        </a>
-      </header>
-      <main id="top">
+      <main id="top" tabIndex={-1}>
         <div className="cv-heading section-wrap">
-          <p className="eyebrow">SOPHIE WILSON · THE FULL STORY</p>
-          <h2>
-            Senior Helpdesk Technician.
-            <br />
-            <span>Hands-on builder.</span>
-          </h2>
-          <p>Hebburn, UK</p>
+          <p className="eyebrow">SOPHIE WILSON · HEBBURN, UK</p>
+          <h2>Senior Helpdesk Technician</h2>
+          <p>
+            I support colleagues across the UK and Ireland, from fixing sign-in
+            issues to rolling out new devices. I also build tools that make the
+            helpdesk’s work simpler.
+          </p>
+          <nav className="cv-links" aria-label="CV sections">
+            <a href="#journey">Experience</a>
+            <a href="#ai-at-work">AI at work</a>
+            <a href="#responsibilities">Responsibilities</a>
+            <a href="#projects">Personal projects</a>
+            <a href="#skills">Skills</a>
+            <a href="#education">Qualifications</a>
+          </nav>
         </div>
-        <section className="hero" aria-labelledby="intro-title">
-          <div className="hero-copy">
-            <p className="eyebrow">
-              <span className="live-dot" /> IT PROFESSIONAL. CURIOUS BY DEFAULT.
-            </p>
-            <h1 id="intro-title">
-              Sophie
-              <br />
-              Wilson<span className="lime">.</span>
-            </h1>
-            <p className="hero-title">
-              I figure things out.
-              <br />
-              <span>Then I make them work.</span>
-            </p>
-            <p className="hero-intro">
-              Senior helpdesk technician, problem solver and hands-on builder.
-              From repairing computers to connecting an entire business — and
-              building what comes next.
-            </p>
-            <div className="hero-actions">
-              <a className="button-primary" href="#journey">
-                Explore my journey <ArrowDown size={17} />
-              </a>
-              <a className="button-text" href="#projects">
-                What I build <ArrowUpRight size={17} />
-              </a>
-            </div>
-            <p className="location">
-              <MapPin size={14} /> Hebburn, South Tyneside · UK
-            </p>
-          </div>
-          <div className="hero-visual">
-            <div className="visual-heading">
-              <span>EVERY CHAPTER CONNECTS</span>
-              <span>2015 — 2026</span>
-            </div>
-            <div className="orbit-placeholder">
-              <span className="orbit-caption">A career in motion</span>
-              <div className="career-nodes">
-                {employers.map((e, i) => (
-                  <a
-                    key={e.id}
-                    className={'node-label node-' + i}
-                    href={'#y' + e.from.slice(0, 4)}
-                  >
-                    <span style={{ color: e.color }}>{e.from.slice(0, 4)}</span>
-                    {e.name}
-                    <ArrowUpRight size={14} />
-                  </a>
-                ))}
-              </div>
-            </div>
-            <div className="visual-footer">
-              <span>
-                <Layers3 size={14} /> EXPLORE THE CONNECTIONS
-              </span>
-              <label className="mode-control">
-                3D view{' '}
-                <Switch
-                  checked={!plain}
-                  onCheckedChange={togglePlain}
-                  aria-label="3D view"
-                />
-              </label>
-            </div>
-          </div>
-          <div className="hero-bottom">
-            <span>01 / A LITTLE CONTEXT</span>
-            <p>
-              Support. Build. Automate. <span>Keep learning.</span>
-            </p>
-            <a href="#journey" aria-label="Scroll to timeline">
-              <ArrowDown size={18} />
-            </a>
-          </div>
-        </section>
         <section className="context-strip" aria-label="Career at a glance">
           <div>
-            <strong>4</strong>
+            <strong>{employers.length}</strong>
             <span>career chapters</span>
           </div>
           <div>
@@ -191,28 +82,47 @@ export default function Portfolio() {
             <span>promotions at Verisure</span>
           </div>
           <div>
-            <strong>60</strong>
+            <strong>{milestones.length}</strong>
             <span>career highlights</span>
           </div>
           <div>
-            <strong>UK + IE</strong>
+            <strong>UK &amp; IE</strong>
             <span>business support</span>
+          </div>
+        </section>
+        <section
+          id="ai-at-work"
+          className="ai-story section-wrap"
+          aria-labelledby="ai-title"
+        >
+          <div className="ai-feature">
+            <p className="eyebrow">
+              <Bot aria-hidden="true" size={22} /> AI AT WORK
+            </p>
+            <h2 id="ai-title">My {itBot.title}</h2>
+            <p>{itBot.description}</p>
+          </div>
+          <div className="ai-examples">
+            {aiExamples.map((item, index) => (
+              <article key={item.id}>
+                <span aria-hidden="true">0{index + 1}</span>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
         <section id="journey" className="journey section-wrap">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">01 / THE JOURNEY</p>
-              <h2>
-                Experience,
-                <br />
-                <span>built over time.</span>
-              </h2>
+              <p className="eyebrow">01 / EXPERIENCE</p>
+              <h2>Career timeline</h2>
             </div>
             <p>
-              Every role added something. Follow the years to see how repairs
-              became support, and support became systems, projects and
-              automation.
+              Pick a year or an employer, then open a highlight to see what I
+              did.
             </p>
           </div>
           <nav className="year-nav" aria-label="Jump to year">
@@ -327,11 +237,7 @@ export default function Portfolio() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">BETWEEN THE MILESTONES</p>
-              <h2>
-                The everyday
-                <br />
-                <span>problem solving.</span>
-              </h2>
+              <h2>Day-to-day responsibilities</h2>
             </div>
             <p>
               The fixes, improvements and everyday jobs that keep things moving.
@@ -358,11 +264,7 @@ export default function Portfolio() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">02 / OUTSIDE THE DAY JOB</p>
-              <h2>
-                Curiosity,
-                <br />
-                <span>put to work.</span>
-              </h2>
+              <h2>Personal projects</h2>
             </div>
             <p>
               I build things to understand them. Software, self-hosted systems,
@@ -407,11 +309,7 @@ export default function Portfolio() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">03 / THE TOOLKIT</p>
-              <h2>
-                Across the stack.
-                <br />
-                <span>Close to the problem.</span>
-              </h2>
+              <h2>Technical skills</h2>
             </div>
             <p>
               A practical skill set built through real deployments, diagnosis
@@ -428,7 +326,7 @@ export default function Portfolio() {
             ))}
           </div>
         </section>
-        <section className="education section-wrap">
+        <section id="education" className="education section-wrap">
           <p className="eyebrow">04 / THE FOUNDATIONS</p>
           <h2>Education & qualifications.</h2>
           <div className="education-list">
@@ -440,7 +338,7 @@ export default function Portfolio() {
             <p>
               <span>2016</span>
               <strong>PMP — Project Management Professional</strong>
-              <span>Listed in CV</span>
+              <span>Project management</span>
             </p>
             <p>
               <strong>Diploma in ICT, Level 3</strong>
