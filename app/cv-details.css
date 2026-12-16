@@ -1,5 +1,6 @@
 /* Match the room's paper and ink colours, including the plain CV link. */
-.experience {
+.experience,
+.cv-definition {
   --cv-paper: #fffcfa;
   --cv-ink: #2e2835;
   --cv-body: #463f4d;
@@ -9,7 +10,8 @@
   --cv-tint: #eef5f0;
   --cv-bar: #f7f2f7;
 }
-.experience.night {
+.experience.night,
+body:has(.experience.night) .cv-definition {
   --cv-paper: #211d29;
   --cv-ink: #faf5fc;
   --cv-body: #e4dce8;

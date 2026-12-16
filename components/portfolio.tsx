@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
 import {
   ArrowUp,
   ArrowUpRight,
@@ -20,6 +20,7 @@ import {
   milestones,
   ongoing,
   projects,
+  qualifications,
   skills,
   statusLabel,
   years,
@@ -28,14 +29,16 @@ import {
 } from '@/content';
 import { sitePath } from '@/lib/site';
 
-const sections = [
-  { id: 'journey', title: 'Experience', Icon: BriefcaseBusiness },
-  { id: 'skills', title: 'Skills', Icon: Wrench },
-  { id: 'ai-at-work', title: 'AI at work', Icon: Bot },
-  { id: 'education', title: 'Qualifications', Icon: GraduationCap },
-  { id: 'projects', title: 'Projects', Icon: Code2 },
-  { id: 'timeline', title: 'Full timeline', Icon: History },
-];
+import { sections } from '@/content/cv-search';
+import { Explain } from './cv-terms';
+const icons = {
+  journey: BriefcaseBusiness,
+  skills: Wrench,
+  'ai-at-work': Bot,
+  education: GraduationCap,
+  projects: Code2,
+  timeline: History,
+};
 const selectedIds = ['p-homelab', 'p-agents'];
 const selectedProjects = selectedIds.map((id) =>
   projects.find((p) => p.id === id)!,
@@ -44,7 +47,7 @@ const otherProjects = projects.filter((p) => !selectedIds.includes(p.id));
 
 function Example({ item }: { item: Entry }) {
   return (
-    <article id={item.id} className="cv-example">
+    <article id={item.id} tabIndex={-1} className="cv-example">
       <h3>{item.title}</h3>
       <p>{item.description}</p>
       <div className="cv-tools">
@@ -65,7 +68,7 @@ function Example({ item }: { item: Entry }) {
 
 function Timeline() {
   return (
-    <section id="timeline" className="cv-block cv-archive">
+    <section id="timeline" tabIndex={-1} className="cv-block cv-archive">
       <h2>Full career timeline</h2>
       <p>Choose a year to see the work I did.</p>
       {years.map((year) => {
@@ -92,7 +95,7 @@ function Timeline() {
   );
 }
 
-export default function Portfolio({ plain }: { plain: boolean }) {
+function Portfolio({ plain }: { plain: boolean }) {
   const Name = plain ? 'h1' : 'h2';
   useEffect(() => {
     // Keep shared links to older entries usable even inside a closed list.
@@ -139,18 +142,26 @@ export default function Portfolio({ plain }: { plain: boolean }) {
         </header>
         <div className="cv-layout">
           <nav id="cv-sections" className="cv-links" aria-label="CV sections">
-            {sections.map(({ id, title, Icon }) => (
-              <a key={id} href={'#' + id}>
-                <Icon size={17} aria-hidden="true" />
-                {title}
-              </a>
-            ))}
+            {sections.map(({ id, link }) => {
+              const Icon = icons[id];
+              return (
+                <a key={id} href={'#' + id}>
+                  <Icon size={17} aria-hidden="true" />
+                  {link}
+                </a>
+              );
+            })}
           </nav>
           <div className="cv-body">
-            <section id="journey" className="cv-block">
+            <section id="journey" tabIndex={-1} className="cv-block">
               <h2>Work experience</h2>
               {employers.map((job) => (
-                <article key={job.id} className="cv-job">
+                <article
+                  key={job.id}
+                  id={'job-' + job.id}
+                  tabIndex={-1}
+                  className="cv-job"
+                >
                   <div className="cv-job-header">
                     <h3>{job.name}</h3>
                     <span>{job.period}</span>
@@ -160,7 +171,9 @@ export default function Portfolio({ plain }: { plain: boolean }) {
                   {job.highlights && (
                     <ul>
                       {job.highlights.map((point) => (
-                        <li key={point}>{point}</li>
+                        <li key={point}>
+                          <Explain>{point}</Explain>
+                        </li>
                       ))}
                     </ul>
                   )}
@@ -176,24 +189,31 @@ export default function Portfolio({ plain }: { plain: boolean }) {
                 ))}
               </details>
             </section>
-            <section id="skills" className="cv-block">
+            <section id="skills" tabIndex={-1} className="cv-block">
               <h2>Technical skills</h2>
+              <p className="cv-help">
+                Select a dotted term for a plain-English explanation.
+              </p>
               <dl className="cv-skills">
                 {skills.map((skill) => (
-                  <div key={skill.title}>
+                  <div key={skill.id} id={skill.id} tabIndex={-1}>
                     <dt>{skill.title}</dt>
-                    <dd>{skill.description}</dd>
+                    <dd>
+                      <Explain>{skill.description}</Explain>
+                    </dd>
                   </div>
                 ))}
               </dl>
             </section>
-            <section id="ai-at-work" className="cv-block">
+            <section id="ai-at-work" tabIndex={-1} className="cv-block">
               <h2>AI at work</h2>
               <div className="cv-bot">
                 <h3>
                   <Bot size={23} aria-hidden="true" /> My {itBot.title}
                 </h3>
-                <p>{itBot.description}</p>
+                <p>
+                  <Explain>{itBot.description}</Explain>
+                </p>
                 <ul>
                   {aiExamples.map((item) => (
                     <li key={item.id}>
@@ -203,27 +223,20 @@ export default function Portfolio({ plain }: { plain: boolean }) {
                 </ul>
               </div>
             </section>
-            <section id="education" className="cv-block">
+            <section id="education" tabIndex={-1} className="cv-block">
               <h2>Qualifications</h2>
               <ul>
-                <li>
-                  <strong>ITIL Foundation</strong> in IT service management
-                  (2016)
-                </li>
-                <li>
-                  <strong>Project Management Professional</strong> (PMP, 2016)
-                </li>
-                <li>
-                  <strong>Level 3 Diploma</strong> in Information and
-                  Communication Technology
-                </li>
-                <li>
-                  Customer Service Level 2, Warehousing Level 1 and Functional
-                  Skills Maths Levels 1 and 2
-                </li>
+                {qualifications.map((q) => (
+                  <li key={q.name}>
+                    <strong>
+                      <Explain>{q.name}</Explain>
+                    </strong>{' '}
+                    {q.detail}
+                  </li>
+                ))}
               </ul>
             </section>
-            <section id="projects" className="cv-block">
+            <section id="projects" tabIndex={-1} className="cv-block">
               <h2>Personal projects</h2>
               {selectedProjects.map((item) => (
                 <Example item={item} key={item.id} />
@@ -252,8 +265,14 @@ export default function Portfolio({ plain }: { plain: boolean }) {
         </footer>
       </main>
       <noscript>
-        <style>{'.workshop,.reading-banner{display:none!important}'}</style>
+        <style>
+          {
+            '.workshop,.reading-banner,.cv-help{display:none!important}.portfolio .cv-term{all:unset}'
+          }
+        </style>
       </noscript>
     </div>
   );
 }
+
+export default memo(Portfolio);

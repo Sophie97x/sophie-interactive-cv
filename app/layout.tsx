@@ -3,6 +3,7 @@ import './globals.css';
 import './workshop.css';
 import './shelves.css';
 import './cv-details.css';
+import './cv-tools.css';
 import './attic-focus.css';
 import './studio.css';
 
