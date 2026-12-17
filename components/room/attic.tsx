@@ -4,7 +4,8 @@ import { floorShape, HATCH } from './room-geometry';
 import type { ShellKind } from '@/lib/profile';
 import * as THREE from 'three';
 import { Box, Cyl } from './props';
-import { ShelfPrint, WorkModel } from './attic-extras';
+import { ShelfPrint, WorkModel, Cable } from './attic-extras';
+import { OakFloorMaterial } from './oak-floor';
 
 // Cutaway reconstruction from Sophie's attic video; dimensions are approximate.
 /** Night-time knock-down of a chosen wall colour. */
@@ -144,11 +145,7 @@ export function AtticShell({
         receiveShadow
       >
         <shapeGeometry args={[floor]} />
-        <meshStandardMaterial
-          color={floorColor ?? '#e7e3d9'}
-          side={THREE.DoubleSide}
-          roughness={1}
-        />
+        <OakFloorMaterial color={floorColor ?? '#e7e3d9'} />
       </mesh>
       {shell === 'attic' && (
         <mesh position={[0, 0, -3.54]} receiveShadow>
@@ -182,6 +179,20 @@ export function AtticShell({
           position={[side * 2.25, 3.1, -3.04]}
           rotation={[0, 0, -side * slope]}
         >
+          <group position={[0,-0.08,0.57]}>
+            <Cable points={[[-2.64,0,0],[-1.32,-0.15,0],[0,-0.2,0],[1.32,-0.15,0],[2.64,0,0]]} radius={0.012} color="#794d46"/>
+            {Array.from({length:11},(_,i)=>{
+              const x=(i-5)*0.49;
+              const y=0.2*(Math.pow(x/2.64,2)-1);
+              return <group position={[x,y,0]} key={i}>
+                <Cyl args={[0.032,0.036,0.09,8]} position={[0,-0.036,0]} color="#886353"/>
+                <mesh position={[0,-0.12,0]}>
+                  <sphereGeometry args={[0.071,10,8]}/>
+                  <meshStandardMaterial color="#fff0cc" emissive={i%3===0 ? '#ffb560':'#ffe29d'} emissiveIntensity={night?2:0.45} toneMapped={false}/>
+                </mesh>
+              </group>
+            })}
+          </group>
           {side < 0 ? (
             <Box
               args={[5.47, 0.08, 1.02]}

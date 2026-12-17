@@ -85,3 +85,89 @@
 .panel-night .room-entry {
   border-color: #51425a;
 }
+
+/* Let the actual scene fill the space beside the open details panel. */
+.workshop.inspecting {
+  z-index: 40;
+}
+.workshop.inspecting .world-shell {
+  position: fixed;
+  inset: 0 min(41vw, 455px) 0 0;
+  z-index: 10;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  align-self: stretch;
+  background: inherit;
+}
+body:has(.room-panel[data-inspecting]) [data-slot='sheet-overlay'] {
+  background: transparent;
+  backdrop-filter: none;
+}
+.room-panel[data-inspecting] {
+  width: min(41vw, 455px) !important;
+}
+.lab-controls {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.lab-controls button {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  flex: 1 1 auto;
+  padding-inline: 0.65rem;
+  font-weight: 600;
+  border-radius: 2rem;
+  border: 1px solid #53786670;
+  font-size: 0.85rem;
+}
+.lab-controls button:first-child {
+  background: #2c594b;
+  color: #fff;
+}
+.lab-controls button:hover {
+  box-shadow: 0 0 0 2px currentColor;
+}
+.panel-night .lab-controls button {
+  border-color: #c3d9d1a0;
+}
+.panel-night .lab-controls button:first-child {
+  background: #b0ddcf;
+  color: #1b3933;
+}
+@media (max-width: 740px), (max-aspect-ratio: 4/5) {
+  .workshop.inspecting .world-shell {
+    inset: 0 0 54dvh;
+  }
+  .room-panel[data-inspecting] {
+    top: auto !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 54dvh !important;
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding: 12px 20px 24px !important;
+    gap: 12px !important;
+    overscroll-behavior: contain;
+  }
+  .room-panel[data-inspecting] .room-panel-title {
+    margin-top: 0;
+  }
+  .room-panel[data-inspecting] .room-panel-top {
+    position: sticky;
+    top: -12px;
+    padding: 6px 0;
+    margin: -6px 0;
+    background: inherit;
+    z-index: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-panel[data-inspecting] {
+    transition: none;
+  }
+}

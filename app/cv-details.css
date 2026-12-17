@@ -205,18 +205,6 @@ html:has(.portfolio) {
 .cv-skills > div:last-child {
   padding-bottom: 0;
 }
-.cv-bot {
-  padding: clamp(1.1rem, 3vw, 1.7rem);
-  background: var(--cv-tint);
-  border-radius: 0.9rem;
-}
-.cv-bot h3 {
-  display: flex;
-  gap: 0.55rem;
-  color: var(--cv-accent);
-  align-items: center;
-  margin-bottom: 0.5em;
-}
 .cv-example h3 {
   margin-bottom: 0.35rem;
   font-size: 1.125rem;
@@ -349,8 +337,7 @@ html:has(.portfolio) {
       sans-serif;
   }
   .portfolio main,
-  .cv-block,
-  .cv-bot {
+  .cv-block {
     margin: 0;
     padding: 0;
     max-width: none;
@@ -399,7 +386,6 @@ html:has(.portfolio) {
     font-size: 12pt;
   }
   .cv-job,
-  .cv-bot,
   .cv-skills > div,
   .portfolio li {
     break-inside: avoid;

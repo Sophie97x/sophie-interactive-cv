@@ -14,7 +14,7 @@ export type Entry = {
   url?: string;
 };
 export const categories: Record<string, { label: string; color: string }> = {
-  ai: { label: 'AI at work', color: '#d5b9f6' },
+  ai: { label: 'AI support', color: '#d5b9f6' },
   career: { label: 'Career', color: '#c8f477' },
   telecoms: { label: 'Telecoms', color: '#f4ca79' },
   endpoint: { label: 'Endpoints', color: '#a8caed' },
@@ -33,43 +33,8 @@ const workEntries: Entry[] = [
   ...milestones.filter((m) => m.category !== 'career'),
   ...ongoing,
 ];
-export const itBot = milestones.find(
-  (entry) => entry.id === 'm-microsoft-it-bot',
-)!;
-export const aiExamples: Entry[] = [
-  {
-    id: 'ai-questions',
-    title: 'Finding the problem',
-    description:
-      'If someone says “I can’t sign in”, the bot asks whether it’s their laptop, email or an app.',
-    stack: ['Troubleshooting', 'Follow-up questions'],
-  },
-  {
-    id: 'ai-tickets',
-    title: 'Drafting a ticket',
-    description:
-      'It summarises the issue, who it affects and what they’ve tried. The user checks the draft before sending it.',
-    stack: ['Ticket summaries', 'Human review'],
-  },
-  {
-    id: 'ai-testing',
-    title: 'Testing the advice',
-    description:
-      'I try different ways of asking the same question, check the answers against our guides and test when the bot refers people to IT.',
-    stack: ['Test cases', 'Escalation'],
-  },
-].map((example) => ({
-  ...example,
-  category: 'ai',
-  date: '',
-  year: null,
-  metrics: [],
-  kind: 'example',
-  status: 'example',
-}));
-export const aiShelf = [itBot, ...aiExamples];
 const featuredWork = [
-  itBot.id,
+  'm-microsoft-it-bot',
   'm-autopilot-rollout',
   'm-ee-migration',
   'm-card-reader',

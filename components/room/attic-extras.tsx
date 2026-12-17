@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useContext, useEffect, useMemo, useRef } from 'react';
+import { HomelabLaptop } from './homelab-laptop';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
@@ -10,6 +11,7 @@ import {
   Tower,
   MeshNode,
   Headset,
+  MotionContext,
 } from './props';
 
 type V3 = [number, number, number];
@@ -33,10 +35,10 @@ export function Banner({
     c.lineWidth = 8;
     c.strokeRect(12, 12, 744, 168);
     c.fillStyle = '#593d50';
-    c.font = 'bold 88px sans-serif';
+    c.font = 'bold 116px sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(text, 384, 102);
+    c.fillText(text, 384, 102, 690);
     const t = new THREE.CanvasTexture(canvas);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
@@ -46,7 +48,11 @@ export function Banner({
     <group position={position}>
       <mesh>
         <planeGeometry args={[width, width / 4]} />
-        <meshBasicMaterial map={texture} side={THREE.DoubleSide} />
+        <meshBasicMaterial
+          map={texture}
+          side={THREE.DoubleSide}
+          toneMapped={false}
+        />
       </mesh>
       {[-1, 1].map((side) => (
         <Cyl
@@ -511,7 +517,18 @@ export function WorkModel({ index }: { index: number }) {
   );
 }
 
-export function HomeLab() {
+export function HomeLab({ mirrored }: { mirrored: boolean }) {
+  const motion = useContext(MotionContext);
+  const activity = useRef<THREE.Group>(null);
+  const elapsed = useRef(0);
+  useFrame((_, delta) => {
+    if (!motion || !activity.current) return;
+    elapsed.current += Math.min(delta, 0.1);
+    activity.current.children.forEach((light, i) => {
+      light.visible =
+        Math.sin(elapsed.current * (2.1 + i * 0.13) + i * 3.7) > -0.45;
+    });
+  });
   return (
     <group>
       <Box
@@ -527,30 +544,7 @@ export function HomeLab() {
           color="#55515f"
         />
       ))}
-      <group position={[0, 1.49, 0.08]} rotation={[0, -0.15, 0]}>
-        <Box args={[1.05, 0.04, 0.7]} color="#bfc1cc" />
-        <Box
-          args={[0.83, 0.009, 0.27]}
-          position={[0, 0.027, -0.13]}
-          color="#393943"
-        />
-        <Box
-          args={[0.31, 0.008, 0.19]}
-          position={[0, 0.027, 0.16]}
-          color="#a5a8b5"
-        />
-        <group position={[0, 0.32, -0.36]} rotation={[-0.16, 0, 0]}>
-          <Box args={[1.05, 0.63, 0.035]} color="#bfc1cc" />
-          <Box
-            args={[0.97, 0.54, 0.01]}
-            position={[0, 0.01, 0.024]}
-            color="#847bba"
-            emissive="#8466ad"
-            emissiveIntensity={0.4}
-          />
-          <Banner text="MacBook" position={[0, -0.275, 0.035]} width={0.33} />
-        </group>
-      </group>
+      <HomelabLaptop mirrored={mirrored} />
       <Box args={[1.35, 0.07, 0.9]} position={[0, 0.2, 0]} color="#c6a275" />
       <Box args={[1.35, 0.07, 0.9]} position={[0, 1.18, 0]} color="#c6a275" />
       {[-1, 1].map((s) => (
@@ -651,7 +645,21 @@ export function HomeLab() {
             />
           </group>
         ))}
-        <Banner text="DELL" position={[0.45, 0, 0.48]} width={0.18} />
+        <group ref={activity}>
+          {Array.from({ length: 8 }, (_, i) => (
+            <mesh
+              key={i}
+              position={[-0.48 + (i % 4) * 0.21, i < 4 ? 0.046 : -0.089, 0.482]}
+            >
+              <circleGeometry args={[0.01, 8]} />
+              <meshBasicMaterial color="#7fffc2" toneMapped={false} />
+            </mesh>
+          ))}
+        </group>
+        <mesh position={[0.445, 0, 0.449]}>
+          <ringGeometry args={[0.051, 0.061, 32]} />
+          <meshBasicMaterial color="#92c4d5" />
+        </mesh>
       </group>
       <Cable
         color="#93bbc8"
@@ -662,7 +670,34 @@ export function HomeLab() {
           [0.32, 1.27, -0.15],
         ]}
       />
-      <Banner text="HOMELAB" position={[0, 0.92, 0.46]} width={1.1} />
+      {/* Twin patch leads loop down from the switch into the cable guide. */}
+      {['#6daebf', '#d6a05e'].map((color, i) => (
+        <Cable
+          key={color}
+          color={color}
+          radius={0.011}
+          points={[
+            [0.172 + i * 0.072, 1.27, 0.135],
+            [0.172 + i * 0.072, 1.267, 0.52],
+            [0.31 + i * 0.08, 1.03 - i * 0.08, 0.55],
+            [0.57, 1.1 - i * 0.08, 0.44],
+            [0.59, 1.13 - i * 0.08, -0.28],
+          ]}
+        />
+      ))}
+      <Box
+        args={[1.21, 0.065, 0.75]}
+        color="#363a48"
+        position={[0, 0.692, 0]}
+      />
+      <Box
+        args={[1.21, 0.065, 0.75]}
+        color="#363a48"
+        position={[0, 1.094, 0]}
+      />
+      <group position={[-0.12, 0.89, 0.37]} scale={[mirrored ? -1 : 1, 1, 1]}>
+        <Banner text="HOMELAB" position={[0, 0, 0]} width={0.71} />
+      </group>
     </group>
   );
 }

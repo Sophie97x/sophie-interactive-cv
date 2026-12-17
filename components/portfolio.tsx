@@ -4,7 +4,6 @@ import { memo, useEffect } from 'react';
 import {
   ArrowUp,
   ArrowUpRight,
-  Bot,
   BriefcaseBusiness,
   ChevronDown,
   Code2,
@@ -14,9 +13,7 @@ import {
   History,
 } from 'lucide-react';
 import {
-  aiExamples,
   employers,
-  itBot,
   milestones,
   ongoing,
   projects,
@@ -34,7 +31,6 @@ import { Explain } from './cv-terms';
 const icons = {
   journey: BriefcaseBusiness,
   skills: Wrench,
-  'ai-at-work': Bot,
   education: GraduationCap,
   projects: Code2,
   timeline: History,
@@ -56,6 +52,11 @@ function Example({ item }: { item: Entry }) {
         {item.metrics.map((metric) => (
           <span key={metric}>{metric}</span>
         ))}
+        {item.id === 'p-homelab' && (
+          <a href={sitePath('#homelab')} className="cv-room-link">
+            Explore my 3D homelab <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+        )}
         {item.url && (
           <a href={item.url} aria-label={'Visit ' + item.title}>
             Visit project <ArrowUpRight size={15} aria-hidden="true" />
@@ -205,24 +206,6 @@ function Portfolio({ plain }: { plain: boolean }) {
                 ))}
               </dl>
             </section>
-            <section id="ai-at-work" tabIndex={-1} className="cv-block">
-              <h2>AI at work</h2>
-              <div className="cv-bot">
-                <h3>
-                  <Bot size={23} aria-hidden="true" /> My {itBot.title}
-                </h3>
-                <p>
-                  <Explain>{itBot.description}</Explain>
-                </p>
-                <ul>
-                  {aiExamples.map((item) => (
-                    <li key={item.id}>
-                      <strong>{item.title}.</strong> {item.description}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </section>
             <section id="education" tabIndex={-1} className="cv-block">
               <h2>Qualifications</h2>
               <ul>
@@ -267,7 +250,7 @@ function Portfolio({ plain }: { plain: boolean }) {
       <noscript>
         <style>
           {
-            '.workshop,.reading-banner,.cv-help{display:none!important}.portfolio .cv-term{all:unset}'
+            '.workshop,.reading-banner,.cv-help,.cv-room-link{display:none!important}.portfolio .cv-term{all:unset}'
           }
         </style>
       </noscript>
