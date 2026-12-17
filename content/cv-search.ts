@@ -1,7 +1,5 @@
 import {
-  aiExamples,
   employers,
-  itBot,
   milestones,
   ongoing,
   projects,
@@ -14,7 +12,6 @@ import {
 export const sections = [
   { id: 'journey', title: 'Work experience', link: 'Experience' },
   { id: 'skills', title: 'Technical skills', link: 'Skills' },
-  { id: 'ai-at-work', title: 'AI at work', link: 'AI at work' },
   { id: 'education', title: 'Qualifications', link: 'Qualifications' },
   { id: 'projects', title: 'Personal projects', link: 'Projects' },
   { id: 'timeline', title: 'Full career timeline', link: 'Full timeline' },
@@ -25,6 +22,7 @@ function words(text: string) {
     .toLowerCase()
     .replace(/wi[ -]?fi/g, 'wifi')
     .replace(/help[ -]desk/g, 'helpdesk')
+    .replace(/home[ -]?lab/g, 'homelab')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 }
@@ -42,18 +40,12 @@ function result(id: string, title: string, label: string, content = '') {
 const suggestions = sections.map(({ id, title }) =>
   result(
     id,
-    id === 'ai-at-work' ? itBot.title : title,
-    id === 'ai-at-work' ? 'AI at work' : 'CV section',
-    id === 'ai-at-work'
-      ? [
-          itBot.description,
-          ...aiExamples.map((item) => item.title + ' ' + item.description),
-        ].join(' ')
-      : id === 'education'
-        ? qualifications
-            .map((item) => item.name + ' ' + item.detail)
-            .join(' ') + ' education'
-        : '',
+    title,
+    'CV section',
+    id === 'education'
+      ? qualifications.map((item) => item.name + ' ' + item.detail).join(' ') +
+          ' education'
+      : '',
   ),
 );
 
@@ -82,7 +74,6 @@ export const cvIndex = [
   ...[...milestones]
     .reverse()
     .concat(ongoing, projects)
-    .filter((entry) => entry !== itBot)
     .map((entry) =>
       result(
         entry.id,
@@ -108,8 +99,14 @@ export function searchCV(query: string) {
       (' ' + text + ' ').includes(' ' + token + (token.length <= 2 ? ' ' : '')),
     );
   function score({ heading, id }: (typeof cvIndex)[number]) {
-    if (id === 'ai-at-work' && (phrase === 'ai' || phrase === 'ai at work'))
+    if (
+      id === 'm-microsoft-it-bot' &&
+      ['it bot', 'copilot', 'microsoft it bot', 'microsoft copilot'].includes(
+        phrase,
+      )
+    )
       return 5;
+    if (id === 'p-homelab' && phrase === 'homelab') return 5;
     if (heading === phrase) return 4;
     if (heading.startsWith(phrase)) return 3;
     if (matches(heading)) return 2;

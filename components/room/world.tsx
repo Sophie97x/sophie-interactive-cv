@@ -16,6 +16,7 @@ import {
 } from '@react-three/fiber';
 import * as THREE from 'three';
 import Chair from './gaming-chair';
+import { cameraView, rackPosition, rackAngle } from './camera-views';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   Box,
@@ -40,7 +41,7 @@ import {
   WorkDisplay,
 } from './attic';
 
-import { Banner, RoofAntenna, Skylight, HomeLab } from './attic-extras';
+import { Banner, RoofAntenna, Skylight, HomeLab, Cable } from './attic-extras';
 import { Pet, PetCanUseDesk } from './pets';
 import { DeskAvatar } from './desk-avatar';
 import { DESK_LAYOUT } from './desk-motion';
@@ -85,7 +86,7 @@ export const places = [
     label: 'My homelab',
     hint: 'Servers, containers & self-hosting',
     color: '#95b6d0',
-    position: [4.4, 2.3, 0.65],
+    position: [4.80, 2.53, 0.54],
     year: '2026',
   },
   {
@@ -197,6 +198,9 @@ function Screen({
       <Box args={[0.52, 0.055, 0.32]} color="#dfdad0" position={[0, 0.03, 0]} />
       <Box args={[0.075, 0.28, 0.07]} color="#dad6ce" position={[0, 0.18, 0]} />
       <Box args={[1.45, 0.9, 0.075]} color="#24252a" position={[0, 0.74, 0]} />
+      <Box args={[0.56,0.36,0.035]} color="#343942" position={[0,0.71,-0.05]} />
+      <Box args={[1.27,0.024,0.013]} color={variant ? '#9cc6c9':'#da9a95'} position={[0,0.39,-0.04]} />
+      <Box args={[0.074,0.51,0.085]} color="#525866" position={[0,0.42,-0.095]} />
       <mesh position={[0, 0.74, 0.043]}>
         <planeGeometry args={[1.32, 0.77]} />
         <meshBasicMaterial ref={screenMaterial} map={texture} />
@@ -555,8 +559,12 @@ function Marker({
   onHover: (id: PlaceId | null) => void;
 }) {
   const ring = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => {
-    if (ring.current) ring.current.rotation.z = clock.elapsedTime * 0.15;
+  const moving = useContext(MotionContext);
+  const timing = useRef(0);
+  useFrame((_,dt) => {
+    if (!moving || !ring.current) return;
+    timing.current += Math.min(dt,0.1);
+    ring.current.scale.setScalar(1 + 0.09 * Math.sin(timing.current * 2.2 + place.position[0]));
   });
   const act = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -572,7 +580,7 @@ function Marker({
       }}
       onPointerOut={() => onHover(null)}
     >
-      <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh ref={ring} rotation={[-1.13, 0, 0]}>
         <torusGeometry args={[0.17, 0.024, 8, 36]} />
         <meshBasicMaterial color={place.color} />
       </mesh>
@@ -594,6 +602,7 @@ function Marker({
 
 function Room({
   room,
+  inspecting,
   onSelect,
   onHover,
   printing,
@@ -620,6 +629,7 @@ function Room({
   hatchOpen: boolean;
   onHatchToggle: () => void;
   room: RoomOptions;
+  inspecting: boolean;
 }) {
   const pick = (id: PlaceId) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -709,7 +719,8 @@ function Room({
             <group rotation={[0, Math.PI, 0]}>
               {[-1.15, 0, 1.15].map((x, i) => (
                 <group key={x} scale={0.78} position={[x, 1.105, 0]}>
-                  <Screen position={[0, 0, 0]} variant={i % 2} />
+                  <Screen position={[0, 0, 0]} variant={i % 2} rotation={[0,-x * 0.14,0]} />
+                  <Cable radius={0.012} points={[[0.13,0.68,-0.055],[0.14,0.39,-0.14],[0.045,0.16,-0.16],[0.04,0.04,-0.065]]} />
                 </group>
               ))}
               <Box
@@ -758,11 +769,11 @@ function Room({
         </group>
         {show('homelab') && (
         <group
-          position={[4.85, 0, 0.65]}
-          rotation={[0, -Math.PI / 2, 0]}
+          position={rackPosition}
+          rotation={[0, rackAngle, 0]}
           onClick={pick('homelab')}
         >
-          <HomeLab />
+          <HomeLab mirrored={flip < 0} />
         </group>
         )}
         <group position={[-1.05, 0, 0]}>
@@ -809,8 +820,16 @@ function Room({
             position={[0, 0.78, 0]}
             color="#f3eee8"
           />
-          <MeshNode position={[0, 1.57, 0]} scale={1.25} />
-          <MeshNode position={[0.21, 1.57, 0.09]} scale={0.7} />
+          <Box args={[0.87,0.045,0.59]} color={room.desk} position={[0,1.573,0]} />
+          {[0.4,0.88,1.34].map(y=>(
+            <group key={y} position={[0,y,0.279]}>
+              <Box args={[0.75,0.018,0.007]} color="#cac5bb" />
+              <Box args={[0.16,0.03,0.05]} position={[0,-0.076,0.015]} color="#867d75" />
+            </group>
+          ))}
+          <MeshNode position={[-0.14, 1.596, 0]} scale={1.35} />
+          <MeshNode position={[0.20, 1.596, 0.07]} scale={0.83} blinkOffset={1.3}/>
+          <Cable radius={0.009} color="#404555" points={[[-0.15,1.64,-0.08],[-0.17,1.64,-0.24],[0.28,1.66,-0.22],[0.22,1.62,0.03]]}/>
         </group>
         )}
         {/* Sits on the workbench top, so it cannot outlive the bench. */}
@@ -828,10 +847,10 @@ function Room({
         {/* Counter-flip so the lettering still reads left-to-right when the
             room is mirrored. */}
         <group scale={[flip, 1, 1]}>
-          <Banner text="HOBBIES" position={[-1.55 * flip, 2.8, -3.48]} width={1.4} />
-          <Banner text="WORK" position={[0.85 * flip, 3.04, -3.52]} width={1.5} />
+          {show('projects') && <Banner text="HOBBIES" position={[-1.55 * flip, 2.8, -3.48]} width={1.4} />}
+          {show('work') && <Banner text="WORK" position={[0.85 * flip, 3.04, -3.52]} width={1.5} />}
         </group>
-        {places.map((p) => (
+        {!inspecting && places.filter(p=>show(p.id)).map((p) => (
           <Marker key={p.id} place={p} onSelect={onSelect} onHover={onHover} />
         ))}
       </group>
@@ -841,6 +860,7 @@ function Room({
 
 function CameraRig({
   layout,
+  rackView,
   focus,
   reset,
   motion,
@@ -848,6 +868,7 @@ function CameraRig({
   zoomCommand,
 }: {
   layout: RoomOptions['layout'];
+  rackView: boolean;
   focus: PlaceId | null;
   reset: number;
   motion: boolean;
@@ -899,26 +920,13 @@ function CameraRig({
     };
   }, [camera, gl, invalidate, onReady]);
   useEffect(() => {
-    const p = places.find((p) => p.id === focus);
-    // A short, wide phone canvas can fit the same view as a laptop.
-    const mobile = size.width < 450 && size.height > size.width;
-    if (p) {
-      target.current.set(p.position[0], p.position[1], p.position[2]);
-      if (layout === 'mirrored') target.current.x *= -1;
-      if (layout === 'cosy') target.current.multiplyScalar(0.92);
-      target.current.y -= 0.5;
-      position.current.copy(target.current).add(new THREE.Vector3(6.5, 5, 7.5));
-    } else {
-      target.current.set(0, 1, -0.35);
-      position.current.set(
-        mobile ? 18 : 13.2,
-        mobile ? 15 : 11,
-        mobile ? 20 : 14.3,
-      );
-    }
+    if (!size.width || !size.height) return;
+    const view = cameraView(focus, size.width / size.height, layout, rackView);
+    target.current.copy(view.target);
+    position.current.copy(view.position);
     flying.current = true;
     invalidate();
-  }, [focus, reset, size.width, size.height, invalidate, layout]);
+  }, [focus, reset, size.width, size.height, invalidate, layout, rackView]);
   useEffect(() => {
     if (handledZoom.current === zoomCommand.id || !controls.current) return;
     handledZoom.current = zoomCommand.id;
@@ -930,7 +938,7 @@ function CameraRig({
     const c = controls.current;
     if (!c) return;
     if (flying.current) {
-      const a = motion ? 1 - Math.exp(-Math.min(delta, 0.1) * 3.6) : 1;
+      const a = motion ? 1 - Math.exp(-Math.min(delta, 0.1) * 5.8) : 1;
       camera.position.lerp(position.current, a);
       c.target.lerp(target.current, a);
       if (camera.position.distanceTo(position.current) < 0.015)
@@ -971,6 +979,7 @@ export function ContextGuard({ onFail }: { onFail: () => void }) {
 
 export default function World({
   focus,
+  rackView = false,
   reset,
   motion,
   night,
@@ -1006,6 +1015,7 @@ export default function World({
   onReady: () => void;
   onFail: () => void;
   zoomCommand: ZoomCommand;
+  rackView?: boolean;
   /** Studio choices: pet, palette, which zones are on show, arrangement. */
   room?: RoomOptions;
 }) {
@@ -1023,7 +1033,7 @@ export default function World({
         onCreated={({ gl }) => {
           gl.setClearAlpha(0);
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.15;
+          gl.toneMappingExposure = 1;
         }}
       >
         <ContextGuard onFail={onFail} />
@@ -1031,36 +1041,41 @@ export default function World({
           args={[
             dark ? '#a8becd' : golden ? '#ffe0b8' : '#fff4df',
             '#9a8d79',
-            dark ? 0.9 : golden ? 1.35 : 1.65,
+            dark ? 0.76 : golden ? 1.2 : 1.42,
           ]}
         />
         <directionalLight
           position={golden ? [7, 3.4, 5] : [3, 8, 6]}
-          color={golden ? '#ffc98a' : '#ffe4c7'}
-          intensity={dark ? 2 : golden ? 3.4 : 3.1}
+          color={dark ? '#adcaff' : golden ? '#ffc98a' : '#ffe4c7'}
+          intensity={dark ? 1.25 : golden ? 3.2 : 2.68}
           castShadow
-          shadow-mapSize={[1024, 1024]}
+          shadow-mapSize={[1536, 1536]}
           shadow-camera-left={-7}
           shadow-camera-right={7}
           shadow-camera-top={7}
           shadow-camera-bottom={-7}
           shadow-bias={-0.0003}
-          shadow-normalBias={0.03}
+          shadow-normalBias={0.022}
+          shadow-radius={2.2}
         />
         <directionalLight
           position={[-3, 4, 2]}
           color="#b7dedb"
-          intensity={0.8}
+          intensity={dark ? 0.4 : 0.78}
         />
         {dark && (
           <pointLight
-            position={[0.1, 3, -1]}
+            position={[0.1, 3.6, -2.35]}
             color="#ffb789"
-            intensity={10}
+            intensity={14}
             distance={9}
           />
         )}
+        {room.zones.includes('homelab') && (
+          <pointLight position={[room.layout==='mirrored' ? -4.5:4.5,1.92,0.74]} intensity={dark ? 0.36:0.14} color="#82c9ff" distance={1.65} />
+        )}
         <Room
+          inspecting={!!focus}
           room={room}
           onSelect={onSelect}
           onHover={onHover}
@@ -1076,6 +1091,7 @@ export default function World({
           printTime={printTime}
         />
         <CameraRig
+          rackView={rackView}
           layout={room.layout}
           zoomCommand={zoomCommand}
           focus={focus}

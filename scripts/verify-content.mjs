@@ -66,7 +66,6 @@ for (let t = 0; t <= PRINT_DURATION; t += 0.025) {
 }
 import {
   milestones,
-  aiShelf,
   ongoing,
   projects,
   workProjects,
@@ -81,19 +80,21 @@ import { cvIndex, searchCV } from '../content/cv-search.ts';
 import { terms } from '../content/terms.ts';
 const all = [...milestones, ...ongoing, ...projects];
 const blankSearch = searchCV('');
-assert.equal(blankSearch.length, 6, 'Blank search offers six CV sections');
+assert.equal(blankSearch.length, 5, 'Blank search offers five CV sections');
 assert.deepEqual(
   blankSearch.map((entry) => entry.id),
-  ['journey', 'skills', 'ai-at-work', 'education', 'projects', 'timeline'],
+  ['journey', 'skills', 'education', 'projects', 'timeline'],
 );
 assert.equal(searchCV('Autopilot')[0].id, 'm-backlog');
 for (const query of [
-  'AI',
-  'AI at work',
+  'IT bot',
+  'Copilot',
   'Microsoft IT bot',
   'Microsoft Copilot',
 ])
-  assert.equal(searchCV(query)[0].id, 'ai-at-work');
+  assert.equal(searchCV(query)[0].id, 'm-microsoft-it-bot');
+for (const query of ['Home lab', 'Home-lab', 'Homelab'])
+  assert.equal(searchCV(query)[0].id, 'p-homelab');
 assert.deepEqual(searchCV('Wi-Fi'), searchCV('wifi'));
 assert.ok(searchCV('Wi-Fi').some((entry) => entry.id === 'm-meraki'));
 assert.equal(searchCV('card reader')[0].id, 'm-card-reader');
@@ -148,6 +149,53 @@ for (const [i, wall] of QUAIL_WALLS.entries()) {
   );
   assert.equal(quailPose(time + 24.9).roll, 0, `${wall.name}: recovers`);
 }
+import {
+  cameraView,
+  rackPosition,
+  rackAngle,
+} from '../components/room/camera-views.ts';
+// Project the corners of the physical LCD through both camera views.
+const up = new THREE.Vector3(0, 1, 0);
+const across = new THREE.Vector3(1, 0, 0);
+for (const aspect of [0.74, 1, 1.34, 2.1]) {
+  for (const layout of ['classic', 'cosy', 'mirrored']) {
+    const code = cameraView('homelab', aspect, layout);
+    const rack = cameraView('homelab', aspect, layout, true);
+    assert.ok(
+      code.position.distanceTo(code.target) <
+        rack.position.distanceTo(rack.target),
+    );
+    for (const { target, position } of [code, rack]) {
+      const lens = new THREE.PerspectiveCamera(36, aspect, 0.1, 90);
+      lens.position.copy(position);
+      lens.lookAt(target);
+      lens.updateMatrixWorld();
+      for (const x of [-0.493, 0.493])
+        for (const y of [-0.2775, 0.2775]) {
+          const lcd = new THREE.Vector3(x, 0.315 + y, 0.019)
+            .applyAxisAngle(across, -0.225)
+            .add(new THREE.Vector3(0, 0.025, -0.329))
+            .applyAxisAngle(up, 0.14)
+            .add(new THREE.Vector3(0, 1.49, 0.08))
+            .applyAxisAngle(up, rackAngle)
+            .add(new THREE.Vector3(...rackPosition));
+          if (layout === 'mirrored') lcd.x *= -1;
+          if (layout === 'cosy') lcd.multiplyScalar(0.92);
+          const point = lcd.project(lens);
+          assert.ok(
+            Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) <
+              1,
+            'Laptop screen must fit inside both views',
+          );
+        }
+    }
+  }
+  assert.ok(
+    cameraView('desk', aspect, 'classic').position.z > -3,
+    'Keep the desk camera in front of the roof',
+  );
+}
+
 const zoomCamera = new THREE.PerspectiveCamera(36, 1, 0.1, 90);
 zoomCamera.position.set(0, 4, 20);
 const zoomControls = new OrbitControls(zoomCamera);
@@ -300,11 +348,8 @@ assert.ok(
 );
 assert.ok(milestones.every((item) => years.includes(item.year)));
 assert.ok(skills.every((skill) => skill.description.split(/\s+/).length <= 22));
-assert.equal(aiShelf[0].id, 'm-microsoft-it-bot');
-assert.equal(workProjects[0], aiShelf[0]);
-assert.match(aiShelf[0].description, /Microsoft Copilot/);
-assert.equal(new Set(aiShelf.map((item) => item.id)).size, 4);
-for (const item of aiShelf) assert.ok(item.title && item.description);
+assert.equal(workProjects[0].id, 'm-microsoft-it-bot');
+assert.match(workProjects[0].description, /Microsoft Copilot/);
 assert.equal(ongoing.length, 14);
 assert.equal(projects.length, 30);
 assert.equal(workProjects.length, 67);
@@ -447,7 +492,6 @@ if (existsSync('dist/client/index.html')) {
   const positions = [
     'journey',
     'skills',
-    'ai-at-work',
     'education',
     'projects',
     'timeline',
@@ -460,8 +504,10 @@ if (existsSync('dist/client/index.html')) {
   );
   assert.ok(html.includes('Aug 2022 – Present'));
   for (const year of years) assert.ok(html.includes('id="y' + year + '"'));
-  assert.ok(html.includes('id="ai-at-work"'));
-  for (const item of aiShelf) assert.ok(html.includes(item.title));
+  assert.ok(!html.includes('id="ai-at-work"'));
+  assert.ok(!html.includes('href="#ai-at-work"'));
+  assert.ok(!html.includes('href="#shelf-ai"'));
+  assert.ok(html.includes('href="#homelab"'));
 }
 console.log(
   'PASS: 105 unique entries; chronology, shelves, status, privacy patterns and static HTML.',

@@ -406,7 +406,16 @@ export function MeshNode({ position, scale = 1, blinkOffset = 0 }: P & { blinkOf
   return (
     <group position={position} scale={scale}>
       <Box args={[0.24, 0.1, 0.16]} color={C.dark} position={[0, 0.05, 0]} />
-      <Cyl args={[0.012, 0.012, 0.44, 6]} color={C.metalLight} position={[0.09, 0.27, 0]} />
+      <Box args={[0.24, 0.012, 0.16]} color="#526577" position={[0,0.094,0]} />
+      <Cyl args={[0.02,0.02,0.04,12]} color="#d1a271" position={[0.09,0.12,0]} />
+      <Cyl args={[0.008, 0.013, 0.36, 10]} color={C.metal} position={[0.09, 0.32, 0]} />
+      <Box args={[0.084,0.043,0.008]} position={[0.037,0.049,0.081]} color="#172632" />
+      {[0,1,2,3].map(i=>(
+        <mesh key={i} position={[0.012+i*0.016,0.036+i*0.003,0.086]}>
+          <planeGeometry args={[0.009,0.008+i*0.006]}/>
+          <meshBasicMaterial color="#7aefce" toneMapped={false}/>
+        </mesh>
+      ))}
       <mesh ref={led} position={[-0.06, 0.06, 0.081]}>
         <boxGeometry args={[0.03, 0.03, 0.01]} />
         <meshStandardMaterial color={C.green} emissive={C.green} emissiveIntensity={1} toneMapped={false} />

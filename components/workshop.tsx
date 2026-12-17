@@ -6,7 +6,7 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowRight,
-  Bot,
+  Server,
   BriefcaseBusiness,
   Search,
   Settings2,
@@ -41,7 +41,6 @@ import {
   milestones,
   ongoing,
   workProjects,
-  aiShelf,
   statusLabel,
   type Entry,
 } from '@/content';
@@ -54,17 +53,10 @@ const shelves = {
     entries: workProjects,
     Icon: BriefcaseBusiness,
   },
-  ai: {
-    label: 'AI at work',
-    title: 'AI at work',
-    summary: 'How I built my Microsoft IT bot',
-    entries: aiShelf,
-    Icon: Bot,
-  },
   hobby: {
     label: 'Hobbies',
     title: 'Personal projects',
-    summary: 'Home lab, games and 3D printing',
+    summary: 'Apps, games and 3D printing',
     entries: projects,
     Icon: Code2,
   },
@@ -105,9 +97,9 @@ const roomCopy: Record<
     ids: ['p-heltec-case', 'p-simpsons'],
   },
   homelab: {
-    title: 'My own little infrastructure.',
+    title: 'Inside my homelab.',
     intro:
-      'My Lenovo Tiny, Dell rack server and MacBook. A little playground for Linux, macOS and self-hosted projects.',
+      'I host this CV at home on Proxmox. The laptop shows a short Python example that prints a message for each app.',
     tags: ['Proxmox VE', 'Docker', 'Linux', 'macOS'],
     ids: ['p-homelab', 'p-autopick', 'p-agents', 'p-hermes'],
   },
@@ -199,6 +191,7 @@ export default function Workshop() {
     [shelfPage, setShelfPage] = useState(0),
     [selectedProject, setSelectedProject] = useState<Entry | null>(null),
     [hoveredProject, setHoveredProject] = useState<Entry | null>(null);
+  const [rackView, setRackView] = useState(false);
   const [finding, setFinding] = useState(false);
   const [printTime, setPrintTime] = useState(0);
   const print = printPose(printTime);
@@ -222,11 +215,15 @@ export default function Workshop() {
     return () => clearInterval(timer);
   }, [printComplete, printing, motion, visible, ready, gallery, plain, failed]);
   const shelf = gallery ? shelves[gallery] : null;
-  const query = search.trim().toLowerCase();
+  const query = search
+    .trim()
+    .toLowerCase()
+    .replace(/home[ -]?lab/g, 'homelab');
   const shelfItems = (shelf?.entries ?? []).filter((entry) =>
     [entry.title, entry.description, ...entry.stack]
       .join(' ')
       .toLowerCase()
+      .replace(/home[ -]?lab/g, 'homelab')
       .includes(query),
   );
   const pageItems = shelfItems.slice(
@@ -248,6 +245,7 @@ export default function Workshop() {
     setSelectedProject(null);
     setHoveredProject(null);
     setFocus(null);
+    setRackView(false);
     setHover(null);
   }, []);
   useEffect(() => {
@@ -256,13 +254,27 @@ export default function Workshop() {
     setMounted(true);
     setPlain(new URLSearchParams(location.search).get('view') === 'plain');
     const syncShelf = () => {
+      if (location.hash === '#homelab') {
+        if (menu.current) menu.current.open = false;
+        setPlain(false);
+        setGallery(null);
+        setSelectedProject(null);
+        setHoveredProject(null);
+        setHover(null);
+        setRackView(false);
+        setFocus('homelab');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        return;
+      }
+      setFocus((current) => (current === 'homelab' ? null : current));
       const id = shelfIds.find((key) => location.hash === '#shelf-' + key);
       if (id || location.hash === '#room' || !location.hash) {
         showShelf(id ?? null);
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
     };
-    if (location.hash.startsWith('#shelf-')) syncShelf();
+    if (location.hash.startsWith('#shelf-') || location.hash === '#homelab')
+      syncShelf();
     const dismissMenu = (event: Event) => {
       const panel = menu.current;
       if (
@@ -316,6 +328,10 @@ export default function Workshop() {
   }, []);
   const select = useCallback((id: PlaceId) => {
     if (menu.current) menu.current.open = false;
+    if (id === 'homelab') {
+      window.location.assign('#homelab');
+      return;
+    }
     if (id === 'work' || id === 'projects') {
       location.hash = id === 'work' ? 'shelf-work' : 'shelf-hobby';
       return;
@@ -339,18 +355,26 @@ export default function Workshop() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
   const closePanel = () => {
+    if (location.hash === '#homelab') history.replaceState(null, '', '#room');
+    setRackView(false);
     setFocus(null);
     setSelectedProject(null);
     setReset((r) => r + 1);
   };
+  const inspecting = !!focus && !failed;
   const panelLink =
-    gallery === 'ai' || selectedProject?.id === 'm-microsoft-it-bot'
-      ? { href: '#ai-at-work', label: 'Read about AI at work' }
-      : selectedProject?.kind === 'ongoing'
-        ? { href: '#responsibilities', label: 'See my responsibilities' }
-        : gallery === 'work' || focus === 'desk' || focus === 'repair'
-          ? { href: '#journey', label: 'See my work experience' }
-          : { href: '#projects', label: 'See all personal projects' };
+    selectedProject?.id === 'p-homelab' && !failed
+      ? { href: '#homelab', label: 'Explore my 3D homelab' }
+      : selectedProject?.id === 'm-microsoft-it-bot'
+        ? {
+            href: '#m-microsoft-it-bot',
+            label: 'See this project in my timeline',
+          }
+        : selectedProject?.kind === 'ongoing'
+          ? { href: '#responsibilities', label: 'See my responsibilities' }
+          : gallery === 'work' || focus === 'desk' || focus === 'repair'
+            ? { href: '#journey', label: 'See my work experience' }
+            : { href: '#projects', label: 'See all personal projects' };
   const searchButton = (
     <button
       type="button"
@@ -388,6 +412,7 @@ export default function Workshop() {
         className={
           'workshop' +
           (gallery ? ' gallery-open' : '') +
+          (inspecting ? ' inspecting' : '') +
           (failed ? ' no-3d' : '')
         }
         aria-label="Sophie's interactive attic"
@@ -437,7 +462,10 @@ export default function Workshop() {
                 what I build, on the helpdesk and at home.
               </p>
             </div>
-            <nav className="shelf-links" aria-label="Explore my shelves">
+            <nav
+              className="shelf-links"
+              aria-label="Explore my room and projects"
+            >
               {shelfIds.map((id) => {
                 const { label, summary, Icon } = shelves[id];
                 return (
@@ -457,6 +485,20 @@ export default function Workshop() {
                   </a>
                 );
               })}
+              <a
+                href="#homelab"
+                className="shelf-link shelf-homelab"
+                aria-haspopup="dialog"
+              >
+                <span className="shelf-icon">
+                  <Server size={21} />
+                </span>
+                <span>
+                  <strong>Homelab</strong>
+                  <small>Explore the laptop and server rack</small>
+                </span>
+                <ArrowRight size={17} />
+              </a>
             </nav>
           </div>
         )}
@@ -479,27 +521,20 @@ export default function Workshop() {
                 </a>
               ))}
             </nav>
-            {gallery === 'ai' ? (
-              <p>
-                I built a Microsoft Copilot bot to help colleagues solve IT
-                problems. Pick an item to see how it works.
-              </p>
-            ) : (
-              <label className="shelf-search">
-                <Search size={17} />
-                <input
-                  type="search"
-                  placeholder={'Search ' + shelf.title.toLowerCase()}
-                  aria-label={'Search ' + shelf.title.toLowerCase()}
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setShelfPage(0);
-                    setHoveredProject(null);
-                  }}
-                />
-              </label>
-            )}
+            <label className="shelf-search">
+              <Search size={17} />
+              <input
+                type="search"
+                placeholder={'Search ' + shelf.title.toLowerCase()}
+                aria-label={'Search ' + shelf.title.toLowerCase()}
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setShelfPage(0);
+                  setHoveredProject(null);
+                }}
+              />
+            </label>
           </div>
         )}
         <div
@@ -515,6 +550,7 @@ export default function Workshop() {
             <World
               zoomCommand={zoomCommand}
               focus={focus}
+              rackView={rackView}
               reset={reset}
               motion={motion && visible}
               night={night}
@@ -537,7 +573,6 @@ export default function Workshop() {
               zoomCommand={zoomCommand}
               entries={pageItems}
               hobby={gallery === 'hobby'}
-              ai={gallery === 'ai'}
               motion={motion && visible}
               onSelect={setSelectedProject}
               onHover={setHoveredProject}
@@ -621,14 +656,6 @@ export default function Workshop() {
                 {p.label}
               </button>
             ))}
-            <a
-              href="#shelf-ai"
-              onClick={() => {
-                if (menu.current) menu.current.open = false;
-              }}
-            >
-              AI at work
-            </a>
             <hr />
             <button onClick={onHatchToggle} aria-pressed={hatchOpen}>
               {hatchOpen ? 'Close attic hatch' : 'Open attic hatch'}
@@ -722,6 +749,7 @@ export default function Workshop() {
       >
         <SheetContent
           className={'room-panel' + (night ? ' panel-night' : '')}
+          data-inspecting={inspecting || undefined}
           showCloseButton={false}
         >
           <div className="room-panel-top">
@@ -734,6 +762,18 @@ export default function Workshop() {
               <X size={20} />
             </button>
           </div>
+          {inspecting && focus === 'homelab' && (
+            <div className="lab-controls">
+              <button onClick={() => setRackView((v) => !v)}>
+                {rackView ? <ZoomIn size={16} /> : <ZoomOut size={16} />}
+                {rackView ? 'View code' : 'View full rack'}
+              </button>
+              <button onClick={() => setMotion((v) => !v)}>
+                {motion ? <Pause size={15} /> : <Play size={15} />}
+                {motion ? 'Pause motion' : 'Resume motion'}
+              </button>
+            </div>
+          )}
           <SheetTitle className="room-panel-title">
             {selectedProject?.title ?? chosen?.title}
           </SheetTitle>
@@ -811,7 +851,19 @@ export default function Workshop() {
           <a
             className="room-panel-link"
             href={panelLink.href}
-            onClick={closePanel}
+            onClick={(event) => {
+              if (
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                event.altKey
+              )
+                return;
+              // Closing changes the link's destination before native navigation.
+              event.preventDefault();
+              closePanel();
+              window.location.assign(panelLink.href);
+            }}
           >
             {panelLink.label}
             <ArrowUpRight size={16} />

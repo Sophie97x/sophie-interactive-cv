@@ -18,6 +18,13 @@ import {
 } from './props';
 import type { Entry } from '@/content';
 import { CanvasBoundary, ContextGuard } from './world';
+import { HomeLab } from './attic-extras';
+
+const SHELF_WIDTH = 9.35;
+const ITEM_SPACING = 2.15;
+const SIDE_CLEARANCE = 1.45;
+const MAX_COLUMNS =
+  Math.floor((SHELF_WIDTH - SIDE_CLEARANCE * 2) / ITEM_SPACING) + 1;
 
 function Plaque({ entry, index }: { entry: Entry; index: number }) {
   const texture = useMemo(() => {
@@ -49,7 +56,7 @@ function Plaque({ entry, index }: { entry: Entry; index: number }) {
   return (
     <mesh position={[0, -0.21, 0.81]}>
       <planeGeometry args={[1.86, 0.55]} />
-      <meshBasicMaterial map={texture} />
+      <meshBasicMaterial map={texture} toneMapped={false} />
     </mesh>
   );
 }
@@ -188,85 +195,14 @@ function MiniRobot() {
     </group>
   );
 }
-function MiniChatBubbles() {
-  return (
-    <group>
-      <Box
-        args={[0.83, 0.55, 0.18]}
-        position={[-0.12, 0.72, 0]}
-        color="#9677be"
-      />
-      <Box
-        args={[0.61, 0.42, 0.18]}
-        position={[0.27, 0.34, 0.08]}
-        color="#65ae9e"
-      />
-      {[
-        [-0.33, 0.72],
-        [-0.12, 0.72],
-        [0.09, 0.72],
-      ].map(([x, y], i) => (
-        <mesh key={i} position={[x, y, 0.105]}>
-          <sphereGeometry args={[0.055, 8, 8]} />
-          <meshStandardMaterial color="#fff3df" />
-        </mesh>
-      ))}
-      <mesh position={[-0.37, 0.42, 0]} rotation={[0, 0, Math.PI / 4]}>
-        <boxGeometry args={[0.2, 0.2, 0.18]} />
-        <meshStandardMaterial color="#9677be" />
-      </mesh>
-    </group>
-  );
-}
-function MiniTicket() {
-  return (
-    <group rotation={[0, 0, -0.07]}>
-      <Box args={[0.72, 1.03, 0.12]} position={[0, 0.57, 0]} color="#f2e4c9" />
-      <Box
-        args={[0.38, 0.11, 0.025]}
-        position={[0, 1.11, 0.07]}
-        color="#a88cc4"
-      />
-      {[0.82, 0.63, 0.44].map((y) => (
-        <Box
-          key={y}
-          args={[0.42, 0.04, 0.02]}
-          position={[0.05, y, 0.07]}
-          color="#597f71"
-        />
-      ))}
-      <Box
-        args={[0.16, 0.11, 0.025]}
-        position={[-0.22, 0.47, 0.07]}
-        color="#e4a498"
-      />
-    </group>
-  );
-}
-function MiniCheckMonitor() {
-  return (
-    <group>
-      <MiniMonitor color="#357761" lines={false} />
-      <Box
-        args={[0.065, 0.3, 0.03]}
-        position={[-0.16, 0.56, 0.07]}
-        rotation={[0, 0, 0.78]}
-        color="#fff6df"
-      />
-      <Box
-        args={[0.065, 0.52, 0.03]}
-        position={[0.1, 0.65, 0.07]}
-        rotation={[0, 0, -0.72]}
-        color="#fff6df"
-      />
-    </group>
-  );
-}
 function Miniature({ entry }: { entry: Entry }) {
+  if (entry.id === 'p-homelab')
+    return (
+      <group position={[0, -0.11, 0]} scale={0.75}>
+        <HomeLab mirrored={false} />
+      </group>
+    );
   if (entry.id === 'm-microsoft-it-bot') return <MiniRobot />;
-  if (entry.id === 'ai-questions') return <MiniChatBubbles />;
-  if (entry.id === 'ai-tickets') return <MiniTicket />;
-  if (entry.id === 'ai-testing') return <MiniCheckMonitor />;
   const name = entry.title.toLowerCase();
   if (/heltec|slidekb/.test(name)) return <MiniHandheld />;
   if (/simpsons/.test(name)) return <MiniTV />;
@@ -395,17 +331,17 @@ function MiniCard() {
 function ShelfItem({
   entry,
   index,
+  entriesCount,
   onSelect,
   onHover,
   motion,
-  ai,
 }: {
   entry: Entry;
   index: number;
+  entriesCount: number;
   onSelect: (entry: Entry) => void;
   onHover: (entry: Entry | null) => void;
   motion: boolean;
-  ai: boolean;
 }) {
   const model = useRef<THREE.Group>(null),
     hovered = useRef(false);
@@ -420,8 +356,9 @@ function ShelfItem({
       model.current.rotation.y =
         Math.sin(clock.elapsedTime * 0.45 + index) * 0.08;
   });
-  const x = ai ? ((index % 2) - 0.5) * 2.15 : ((index % 4) - 1.5) * 2.15,
-    y = ai ? (index < 2 ? 2.64 : 0.67) : index < 4 ? 2.64 : 0.67;
+  const columns = Math.min(MAX_COLUMNS, entriesCount);
+  const x = ((index % columns) - (columns - 1) / 2) * ITEM_SPACING;
+  const y = index < MAX_COLUMNS ? 2.64 : 0.67;
   return (
     <group
       position={[x, y, 0]}
@@ -457,23 +394,21 @@ function ShelfModel({
   onHover,
   motion,
   hobby,
-  ai,
 }: {
   entries: Entry[];
   onSelect: (entry: Entry) => void;
   onHover: (entry: Entry | null) => void;
   motion: boolean;
   hobby: boolean;
-  ai?: boolean;
 }) {
-  const width = ai ? 5.05 : 9.35;
+  const width = SHELF_WIDTH;
   return (
     <MotionContext.Provider value={motion}>
       <group rotation={[0, -0.12, 0]}>
         <Box
           args={[width, 4.8, 0.17]}
           position={[0, 2.35, -0.66]}
-          color={ai ? '#d9cceb' : hobby ? '#abc1a5' : '#b1cbd0'}
+          color={hobby ? '#abc1a5' : '#b1cbd0'}
         />
         {[0.48, 2.46, 4.65].map((y) => (
           <Box
@@ -496,10 +431,10 @@ function ShelfModel({
             key={e.id}
             entry={e}
             index={i}
+            entriesCount={entries.length}
             onSelect={onSelect}
             onHover={onHover}
             motion={motion}
-            ai={Boolean(ai)}
           />
         ))}
       </group>
@@ -510,7 +445,6 @@ function ShelfModel({
 export default function ProjectShelf({
   entries,
   hobby,
-  ai,
   motion,
   onSelect,
   onHover,
@@ -519,7 +453,6 @@ export default function ProjectShelf({
 }: {
   entries: Entry[];
   hobby: boolean;
-  ai?: boolean;
   motion: boolean;
   onSelect: (entry: Entry) => void;
   onHover: (entry: Entry | null) => void;
@@ -535,7 +468,7 @@ export default function ProjectShelf({
         gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
         onCreated={({ camera }) => camera.lookAt(0, 2.1, 0)}
       >
-        <ShelfCamera zoomCommand={zoomCommand} ai={ai} />
+        <ShelfCamera zoomCommand={zoomCommand} />
         <ContextGuard onFail={onFail} />
         <hemisphereLight args={['#fff0d7', '#a3a68c', 2]} />
         <directionalLight
@@ -547,7 +480,6 @@ export default function ProjectShelf({
         <ShelfModel
           entries={entries}
           hobby={hobby}
-          ai={ai}
           motion={motion}
           onSelect={onSelect}
           onHover={onHover}
@@ -557,13 +489,7 @@ export default function ProjectShelf({
   );
 }
 
-function ShelfCamera({
-  zoomCommand,
-  ai,
-}: {
-  zoomCommand: ZoomCommand;
-  ai?: boolean;
-}) {
+function ShelfCamera({ zoomCommand }: { zoomCommand: ZoomCommand }) {
   const { camera, gl, size, invalidate } = useThree();
   const controls = useRef<OrbitControls | null>(null),
     handledZoom = useRef(zoomCommand.id),
@@ -585,20 +511,16 @@ function ShelfCamera({
   }, [camera, gl, invalidate]);
   useEffect(() => {
     const distance = Math.max(
-      ai ? 10.5 : 15.4,
-      (ai ? 3.4 : 5.7) /
+      15.4,
+      5.7 /
         Math.tan(THREE.MathUtils.degToRad(17.5)) /
         (size.width / size.height),
     );
-    const ratio = distance / (ai ? 10.5 : 15.4);
+    const ratio = distance / 15.4;
     const c = controls.current;
     const zoomRatio =
       previousFit.current && c ? c.getDistance() / previousFit.current : 1;
-    const offset = new THREE.Vector3(
-      (ai ? 2.3 : 3.4) * ratio,
-      2.8 * ratio,
-      distance,
-    );
+    const offset = new THREE.Vector3(3.4 * ratio, 2.8 * ratio, distance);
     const fitLength = offset.length();
     previousFit.current = fitLength;
     if (c) {
@@ -617,7 +539,7 @@ function ShelfCamera({
     camera.updateProjectionMatrix();
     c?.update();
     invalidate();
-  }, [camera, size.width, size.height, invalidate, ai]);
+  }, [camera, size.width, size.height, invalidate]);
   useEffect(() => {
     if (handledZoom.current === zoomCommand.id || !controls.current) return;
     handledZoom.current = zoomCommand.id;
