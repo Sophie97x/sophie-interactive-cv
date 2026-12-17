@@ -18,6 +18,11 @@ const shots: Record<string, Shot> = {
     from: [-0.32, 0.415, 1],
     span: [2.13, 2.92],
   },
+  portrait: {
+    target: [1.25, 1.77, -1.73],
+    from: [-0.51, 0.245, 1],
+    span: [1.02, 1.1],
+  },
   desk: {
     target: [1.16, 1.54, -1.16],
     from: [-1, 0.44, -0.32],

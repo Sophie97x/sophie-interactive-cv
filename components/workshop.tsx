@@ -181,6 +181,11 @@ function EntryDetail({ entry }: { entry: Entry }) {
   );
 }
 
+const isDesk = () => location.hash === '#sophie' || location.hash === '#desk';
+function meetSophie() {
+  window.location.assign('#sophie');
+}
+
 export default function Workshop() {
   const [zoomCommand, setZoomCommand] = useState<ZoomCommand>({
     id: 0,
@@ -206,6 +211,7 @@ export default function Workshop() {
     [selectedProject, setSelectedProject] = useState<Entry | null>(null),
     [hoveredProject, setHoveredProject] = useState<Entry | null>(null);
   const [rackView, setRackView] = useState(false);
+  const [portrait, setPortrait] = useState(false);
   const [finding, setFinding] = useState(false);
   const [printTime, setPrintTime] = useState(0);
   const print = printPose(printTime);
@@ -255,6 +261,7 @@ export default function Workshop() {
     setHoveredProject(null);
     setFocus(null);
     setRackView(false);
+    setPortrait(false);
     setHover(null);
   }, []);
   useEffect(() => {
@@ -263,7 +270,7 @@ export default function Workshop() {
     setMounted(true);
     setPlain(new URLSearchParams(location.search).get('view') === 'plain');
     const syncShelf = () => {
-      if (location.hash === '#homelab') {
+      if (location.hash === '#homelab' || isDesk()) {
         if (menu.current) menu.current.open = false;
         setPlain(false);
         setGallery(null);
@@ -271,18 +278,26 @@ export default function Workshop() {
         setHoveredProject(null);
         setHover(null);
         setRackView(false);
-        setFocus('homelab');
+        setPortrait(location.hash === '#sophie');
+        setFocus(isDesk() ? 'desk' : 'homelab');
         window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
-      setFocus((current) => (current === 'homelab' ? null : current));
+      setPortrait(false);
+      setFocus((current) =>
+        current === 'homelab' || current === 'desk' ? null : current,
+      );
       const id = shelfIds.find((key) => location.hash === '#shelf-' + key);
       if (id || location.hash === '#room' || !location.hash) {
         showShelf(id ?? null);
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
     };
-    if (location.hash.startsWith('#shelf-') || location.hash === '#homelab')
+    if (
+      location.hash.startsWith('#shelf-') ||
+      location.hash === '#homelab' ||
+      isDesk()
+    )
       syncShelf();
     const dismissMenu = (event: Event) => {
       const panel = menu.current;
@@ -337,8 +352,8 @@ export default function Workshop() {
   }, []);
   const select = useCallback((id: PlaceId) => {
     if (menu.current) menu.current.open = false;
-    if (id === 'homelab') {
-      window.location.assign('#homelab');
+    if (id === 'homelab' || id === 'desk') {
+      window.location.assign('#' + id);
       return;
     }
     if (id === 'work' || id === 'projects') {
@@ -364,7 +379,9 @@ export default function Workshop() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
   const closePanel = () => {
-    if (location.hash === '#homelab') history.replaceState(null, '', '#room');
+    if (location.hash === '#homelab' || isDesk())
+      history.replaceState(null, '', '#room');
+    setPortrait(false);
     setRackView(false);
     setFocus(null);
     setSelectedProject(null);
@@ -560,6 +577,8 @@ export default function Workshop() {
               zoomCommand={zoomCommand}
               focus={focus}
               rackView={rackView}
+              portrait={portrait}
+              onPortrait={meetSophie}
               reset={reset}
               motion={motion && visible}
               night={night}
@@ -774,12 +793,28 @@ export default function Workshop() {
               <X size={20} />
             </button>
           </div>
-          {inspecting && focus === 'homelab' && (
+          {inspecting && (focus === 'homelab' || focus === 'desk') && (
             <div className="lab-controls">
-              <button onClick={() => setRackView((v) => !v)}>
-                {rackView ? <ZoomIn size={16} /> : <ZoomOut size={16} />}
-                {rackView ? 'View code' : 'View full rack'}
-              </button>
+              {focus === 'desk' ? (
+                <button
+                  onClick={() => {
+                    history.replaceState(
+                      null,
+                      '',
+                      portrait ? '#desk' : '#sophie',
+                    );
+                    setPortrait(!portrait);
+                  }}
+                >
+                  {portrait ? <ZoomOut size={16} /> : <ZoomIn size={16} />}
+                  {portrait ? 'View full desk' : 'Meet Sophie'}
+                </button>
+              ) : (
+                <button onClick={() => setRackView((v) => !v)}>
+                  {rackView ? <ZoomIn size={16} /> : <ZoomOut size={16} />}
+                  {rackView ? 'View code' : 'View full rack'}
+                </button>
+              )}
               <button onClick={() => setMotion((v) => !v)}>
                 {motion ? <Pause size={15} /> : <Play size={15} />}
                 {motion ? 'Pause motion' : 'Resume motion'}

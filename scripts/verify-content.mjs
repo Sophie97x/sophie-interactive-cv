@@ -159,6 +159,33 @@ const up = new THREE.Vector3(0, 1, 0);
 const across = new THREE.Vector3(1, 0, 0);
 for (const aspect of [0.74, 1, 1.34, 2.1]) {
   for (const layout of ['classic', 'cosy', 'mirrored']) {
+    const portrait = cameraView('portrait', aspect, layout);
+    const camera = new THREE.PerspectiveCamera(36, aspect, 0.1, 90);
+    camera.position.copy(portrait.position);
+    camera.lookAt(portrait.target);
+    camera.updateMatrixWorld();
+    const sitter = new THREE.Vector3(...DESK_LAYOUT.avatar).add(
+      new THREE.Vector3(0.75, 1.9, 1.06),
+    );
+    assert.ok(
+      portrait.position.distanceTo(portrait.target) < 2.5,
+      'The avatar opens in close-up',
+    );
+    for (const offset of [
+      [0, 0.33, 0],
+      [-0.31, 0, 0.11],
+      [0.31, 0, 0.11],
+      [0, -0.45, 0.2],
+    ]) {
+      const point = sitter.clone().add(new THREE.Vector3(...offset));
+      if (layout === 'mirrored') point.x *= -1;
+      if (layout === 'cosy') point.multiplyScalar(0.92);
+      point.project(camera);
+      assert.ok(
+        Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) < 1,
+        'Keep the hair, face and hoodie in frame',
+      );
+    }
     const code = cameraView('homelab', aspect, layout);
     const rack = cameraView('homelab', aspect, layout, true);
     assert.ok(
@@ -294,6 +321,17 @@ assert.deepEqual(
 );
 assert.deepEqual(deskPose(0), deskPose(DESK_CYCLE));
 assert.equal(deskPose(25).cup[1], 1.73, 'Cup rim reaches mouth');
+for (const [time, hand, prop] of [
+  [25, 'right', 'cup'],
+  [40, 'left', 'snack'],
+]) {
+  const pose = deskPose(time);
+  assert.ok(
+    Math.abs(pose[hand][0] - pose[prop][0]) >= 0.1,
+    'Grip stays beside the face',
+  );
+  assert.ok(pose[prop][2] >= 0.32, 'The prop clears the chin');
+}
 assert.equal(deskPose(40).snack[1], 1.78, 'Snack reaches mouth');
 assert.deepEqual(deskPose(30).cup, DESK_LAYOUT.cup, 'Cup returns to coaster');
 assert.deepEqual(
