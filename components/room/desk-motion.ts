@@ -62,12 +62,20 @@ export function deskPose(seconds: number) {
       u = t - (drink ? 22 : 37);
     phase = drink ? 'drink' : 'snack';
     const rest = drink ? cupRest : snackRest;
-    const mouth: V3 = [drink ? 0.02 : -0.02, drink ? 1.73 : 1.78, 0.29];
+    const mouth: V3 = [
+      drink ? 0.02 : -0.02,
+      drink ? 1.73 : 1.78,
+      drink ? 0.365 : 0.325,
+    ];
     const home = drink ? rightHome : leftHome;
     lift = ease((u - 0.65) / 1.2) * (1 - ease((u - 4.7) / 1.3));
     const object = blend(rest, mouth, lift);
     grip = ease(u / 0.65) * (1 - ease(u - 6));
-    const offset: V3 = drink ? [0.092, 0.025, -0.075] : [-0.03, 0.06, -0.09];
+    // Approach the handle within arm's reach. As the elbow bends, bring
+    // the wrist to the side so the palm stays clear of the cheek.
+    const offset: V3 = drink
+      ? [0.09 + 0.035 * lift, 0.024, -0.086 + 0.035 * lift]
+      : [-0.06 - 0.05 * lift, 0.026 - 0.032 * lift, -0.092 + 0.046 * lift];
     const hold = object.map((v, i) => v + offset[i]) as V3;
     const reach = rest.map((v, i) => v + offset[i]) as V3;
     const hand =

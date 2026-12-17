@@ -539,6 +539,8 @@ function Marker({
 
 function Room({
   room,
+  portrait,
+  onPortrait,
   inspecting,
   onSelect,
   onHover,
@@ -567,6 +569,8 @@ function Room({
   onHatchToggle: () => void;
   room: RoomOptions;
   inspecting: boolean;
+  portrait: boolean;
+  onPortrait?: () => void;
 }) {
   const pick = (id: PlaceId) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -656,22 +660,25 @@ function Room({
               color="#748b87"
             />
             <group rotation={[0, Math.PI, 0]}>
-              {[-1.15, 0, 1.15].map((x, i) => (
-                <group key={x} scale={0.78} position={[x, 1.105, 0]}>
-                  <Screen position={[0, 0, 0]} variant={i} mirrored={flip < 0} rotation={[0,-x * 0.14,0]} />
-                  <Cable radius={0.012} points={[[0.13,0.68,-0.055],[0.14,0.39,-0.14],[0.045,0.16,-0.16],[0.04,0.04,-0.065]]} />
-                </group>
-              ))}
-              <Box
-                args={[3.15, 0.06, 0.065]}
-                position={[0, 1.65, -0.11]}
-                color="#343433"
-              />
-              <Cyl
-                args={[0.035, 0.035, 0.7, 10]}
-                position={[0, 1.4, -0.14]}
-                color="#393936"
-              />
+              {/* Cut away the screens only when looking across the desk at the sitter. */}
+              <group visible={!portrait}>
+                {[-1.15, 0, 1.15].map((x, i) => (
+                  <group key={x} scale={0.78} position={[x, 1.105, 0]}>
+                    <Screen position={[0, 0, 0]} variant={i} mirrored={flip < 0} rotation={[0,-x * 0.14,0]} />
+                    <Cable radius={0.012} points={[[0.13,0.68,-0.055],[0.14,0.39,-0.14],[0.045,0.16,-0.16],[0.04,0.04,-0.065]]} />
+                  </group>
+                ))}
+                <Box
+                  args={[3.15, 0.06, 0.065]}
+                  position={[0, 1.65, -0.11]}
+                  color="#343433"
+                />
+                <Cyl
+                  args={[0.035, 0.035, 0.7, 10]}
+                  position={[0, 1.4, -0.14]}
+                  color="#393936"
+                />
+              </group>
               <Keyboard
                 position={[0, DESK_LAYOUT.keyboard[1], 0.43]}
                 scale={DESK_LAYOUT.keyboardScale}
@@ -701,7 +708,19 @@ function Room({
           <group position={DESK_LAYOUT.avatar}>
             <Chair />
           </group>
-          <DeskAvatar motion={motion} />
+          <group
+            onClick={(event) => {
+              event.stopPropagation();
+              if (event.delta <= 5) {
+                if (onPortrait) onPortrait();
+                else onSelect('desk');
+              }
+            }}
+            onPointerOver={() => onHover('desk')}
+            onPointerOut={() => onHover(null)}
+          >
+            <DeskAvatar motion={motion} portrait={portrait} />
+          </group>
           <PC motion={motion} />
             </>
           )}
@@ -808,7 +827,7 @@ function CameraRig({
 }: {
   layout: RoomOptions['layout'];
   rackView: boolean;
-  focus: PlaceId | null;
+  focus: PlaceId | 'portrait' | null;
   reset: number;
   motion: boolean;
   onReady: () => void;
@@ -919,6 +938,8 @@ export function ContextGuard({ onFail }: { onFail: () => void }) {
 export default function World({
   focus,
   rackView = false,
+  portrait = false,
+  onPortrait,
   reset,
   motion,
   night,
@@ -955,6 +976,8 @@ export default function World({
   onFail: () => void;
   zoomCommand: ZoomCommand;
   rackView?: boolean;
+  portrait?: boolean;
+  onPortrait?: () => void;
   /** Studio choices: pet, palette, which zones are on show, arrangement. */
   room?: RoomOptions;
 }) {
@@ -1015,6 +1038,8 @@ export default function World({
         )}
         <Room
           inspecting={!!focus}
+          portrait={portrait}
+          onPortrait={onPortrait}
           room={room}
           onSelect={onSelect}
           onHover={onHover}
@@ -1033,7 +1058,7 @@ export default function World({
           rackView={rackView}
           layout={room.layout}
           zoomCommand={zoomCommand}
-          focus={focus}
+          focus={portrait ? 'portrait' : focus}
           reset={reset}
           motion={motion}
           onReady={onReady}
