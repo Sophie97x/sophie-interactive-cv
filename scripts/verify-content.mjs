@@ -502,6 +502,17 @@ if (existsSync('dist/client/index.html')) {
     ),
     'Show recent work and skills before the full archive',
   );
+  const sectionIds = Array.from(
+    html.matchAll(/<details id="([^"]+)" class="cv-block[^"]*">/g),
+    (match) => match[1],
+  );
+  assert.deepEqual(
+    sectionIds,
+    blankSearch.map((entry) => entry.id),
+    'Every section must remain a native, collapsed dropdown with a searchable anchor',
+  );
+  assert.match(html, /<details id="p-autopick" class="cv-item"><summary>/);
+  assert.match(html, /<details id="y2026"><summary>/);
   assert.ok(html.includes('Aug 2022 – Present'));
   for (const year of years) assert.ok(html.includes('id="y' + year + '"'));
   assert.ok(!html.includes('id="ai-at-work"'));

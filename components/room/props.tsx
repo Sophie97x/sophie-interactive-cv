@@ -1,7 +1,8 @@
 'use client';
 // Room objects adapted from Sophie's local cv3d version; original preserved.
 import { createContext, useContext, useMemo, useRef } from 'react';
-import { useFrame as fiberFrame } from '@react-three/fiber';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { extend, useFrame as fiberFrame } from '@react-three/fiber';
 export const MotionContext = createContext(true);
 function useFrame(callback: Parameters<typeof fiberFrame>[0]) {
   const moving = useContext(MotionContext);
@@ -41,6 +42,8 @@ interface P {
 
 /* ---------------------------------------------------------------- helpers */
 
+const RoundedGeometry = extend(RoundedBoxGeometry);
+
 export function Box({
   args,
   color,
@@ -48,6 +51,9 @@ export function Box({
   rotation,
   emissive,
   emissiveIntensity = 0,
+  radius = 0,
+  roughness = 0.72,
+  metalness = 0.05,
 }: {
   args: V3;
   color: string;
@@ -55,14 +61,21 @@ export function Box({
   rotation?: V3;
   emissive?: string;
   emissiveIntensity?: number;
+  radius?: number;
+  roughness?: number;
+  metalness?: number;
 }) {
   return (
     <mesh position={position} rotation={rotation} castShadow receiveShadow>
-      <boxGeometry args={args} />
+      {radius > 0 ? (
+        <RoundedGeometry args={[...args, 2, radius]} />
+      ) : (
+        <boxGeometry args={args} />
+      )}
       <meshStandardMaterial
         color={color}
-        roughness={0.72}
-        metalness={0.05}
+        roughness={roughness}
+        metalness={metalness}
         emissive={emissive ?? '#000000'}
         emissiveIntensity={emissiveIntensity}
       />
@@ -212,18 +225,23 @@ export function Mug({ position, scale = 1, color = C.coral }: P & { color?: stri
 export function Plant({ position, scale = 1 }: P) {
   return (
     <group position={position} scale={scale}>
-      <Cyl args={[0.16, 0.12, 0.24, 10]} color={C.coral} position={[0, 0.12, 0]} />
-      {[
-        [0, 0.42, 0, 0],
-        [0.1, 0.36, 0.06, 0.5],
-        [-0.09, 0.38, -0.05, -0.6],
-        [0.03, 0.34, -0.11, 0.9],
-      ].map(([x, y, z, tilt], i) => (
-        <mesh key={i} position={[x, y, z]} rotation={[tilt, i, tilt * 0.5]} castShadow>
-          <sphereGeometry args={[0.14, 8, 6]} />
-          <meshStandardMaterial color={C.green} roughness={0.85} />
-        </mesh>
-      ))}
+      <Cyl args={[0.165,0.116,0.23,24]} color="#c76c53" position={[0,0.115,0]}/>
+      <Cyl args={[0.178,0.178,0.045,24]} color="#e69471" position={[0,0.214,0]}/>
+      <Cyl args={[0.158,0.158,0.008,24]} color="#48362d" position={[0,0.237,0]}/>
+      {Array.from({length:12},(_,i)=>{
+        const inner=i>6;
+        const lean=inner?0.34+(i%3)*0.14:0.9+(i%3)*0.11;
+        return (
+          <group key={i} position={[0,0.229,0]} rotation={[0,i*2.4,0]}>
+            <group rotation={[lean,0,0]}>
+              <mesh position={[0,0.163,0]} scale={[0.076,inner?0.22:0.177,0.032]} castShadow>
+                <sphereGeometry args={[1,12,10]}/>
+                <meshStandardMaterial color={['#4a8762','#7bb378','#3e775b','#98bd73'][i%4]} roughness={0.58}/>
+              </mesh>
+            </group>
+          </group>
+        );
+      })}
     </group>
   );
 }
@@ -281,7 +299,7 @@ export function Headset({ position, rotation, scale = 1 }: P) {
 export function Tower({ position, rotation, scale = 1, open = false }: P & { open?: boolean }) {
   return (
     <group position={position} rotation={rotation} scale={scale}>
-      <Box args={[0.5, 0.95, 0.85]} color={C.dark} position={[0, 0.475, 0]} />
+      <Box radius={0.033} args={[0.5, 0.95, 0.85]} color={C.dark} position={[0, 0.475, 0]} />
       {open ? (
         <>
           <Box args={[0.02, 0.9, 0.8]} color={C.metal} position={[0.3, 0.5, 0.28]} rotation={[0, 0.55, 0]} />
@@ -290,10 +308,11 @@ export function Tower({ position, rotation, scale = 1, open = false }: P & { ope
         </>
       ) : null}
       <mesh position={[0, 0.62, 0.43]}>
-        <circleGeometry args={[0.17, 12]} />
+        <ringGeometry args={[0.125,0.155,24]} />
         <meshStandardMaterial color={C.teal} emissive={C.teal} emissiveIntensity={1.4} toneMapped={false} />
       </mesh>
-      <mesh position={[0, 0.2, 0.43]}>
+      {[-1,0,1].map(i=><Box key={i} args={[0.29,0.025,0.016]} color="#141e25" position={[0,0.32+i*0.05,0.427]}/>)}
+      <mesh position={[0, 0.155, 0.43]}>
         <circleGeometry args={[0.05, 8]} />
         <meshStandardMaterial color={C.coral} emissive={C.coral} emissiveIntensity={1.6} toneMapped={false} />
       </mesh>
@@ -405,8 +424,8 @@ export function MeshNode({ position, scale = 1, blinkOffset = 0 }: P & { blinkOf
   });
   return (
     <group position={position} scale={scale}>
-      <Box args={[0.24, 0.1, 0.16]} color={C.dark} position={[0, 0.05, 0]} />
-      <Box args={[0.24, 0.012, 0.16]} color="#526577" position={[0,0.094,0]} />
+      <Box radius={0.017} args={[0.24, 0.1, 0.16]} color={C.dark} position={[0, 0.05, 0]} />
+      <Box radius={0.006} args={[0.227, 0.012, 0.147]} color="#526577" position={[0,0.102,0]} />
       <Cyl args={[0.02,0.02,0.04,12]} color="#d1a271" position={[0.09,0.12,0]} />
       <Cyl args={[0.008, 0.013, 0.36, 10]} color={C.metal} position={[0.09, 0.32, 0]} />
       <Box args={[0.084,0.043,0.008]} position={[0.037,0.049,0.081]} color="#172632" />

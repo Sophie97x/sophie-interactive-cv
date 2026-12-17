@@ -1,8 +1,11 @@
 'use client';
 
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { goToCvTarget } from './cv-navigation';
 import {
   ArrowUp,
+  ChevronsDownUp,
+  ChevronsUpDown,
   ArrowUpRight,
   BriefcaseBusiness,
   ChevronDown,
@@ -41,10 +44,49 @@ const selectedProjects = selectedIds.map((id) =>
 );
 const otherProjects = projects.filter((p) => !selectedIds.includes(p.id));
 
-function Example({ item }: { item: Entry }) {
+type SectionId = (typeof sections)[number]['id'];
+const previews: Record<SectionId, string> = {
+  journey: employers[0].name + ' · ' + employers[0].period,
+  skills: 'Devices, networks and automation',
+  education: 'ITIL, PMP and a Level 3 IT diploma',
+  projects: 'Home lab, apps and 3D printing',
+  timeline: years[years.length - 1] + ' – ' + years[0] + ' · Year by year',
+};
+
+function CvSection({ id, children }: { id: SectionId; children: ReactNode }) {
+  const Icon = icons[id];
+  const section = sections.find((s) => s.id === id)!;
   return (
-    <article id={item.id} tabIndex={-1} className="cv-example">
-      <h3>{item.title}</h3>
+    <details
+      id={id}
+      className={'cv-block' + (id === 'timeline' ? ' cv-archive' : '')}
+    >
+      <summary>
+        <h2>
+          <span className="cv-symbol">
+            <Icon size={21} aria-hidden="true" />
+          </span>
+          <span className="cv-section-label">
+            {section.title}
+            <small>{previews[id]}</small>
+          </span>
+          <ChevronDown size={21} aria-hidden="true" />
+        </h2>
+      </summary>
+      <div className="cv-section-body">{children}</div>
+    </details>
+  );
+}
+
+function Example({
+  item,
+  compact = false,
+}: {
+  item: Entry;
+  compact?: boolean;
+}) {
+  const content = (
+    <>
       <p>{item.description}</p>
       <div className="cv-tools">
         {item.kind === 'project' && <strong>{statusLabel(item.status)}</strong>}
@@ -63,15 +105,29 @@ function Example({ item }: { item: Entry }) {
           </a>
         )}
       </div>
+    </>
+  );
+  if (compact)
+    return (
+      <details id={item.id} className="cv-item">
+        <summary>
+          {item.title}
+          <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        {content}
+      </details>
+    );
+  return (
+    <article id={item.id} tabIndex={-1} className="cv-example">
+      <h3>{item.title}</h3>
+      {content}
     </article>
   );
 }
 
 function Timeline() {
   return (
-    <section id="timeline" tabIndex={-1} className="cv-block cv-archive">
-      <h2>Full career timeline</h2>
-      <p>Choose a year to see the work I did.</p>
+    <CvSection id="timeline">
       {years.map((year) => {
         const entries = milestones.filter((m) => m.year === year).reverse();
         const employer = employers.find(
@@ -92,29 +148,87 @@ function Timeline() {
           </details>
         );
       })}
-    </section>
+    </CvSection>
   );
 }
 
 function Portfolio({ plain }: { plain: boolean }) {
   const Name = plain ? 'h1' : 'h2';
+  const body = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  function sectionList() {
+    return Array.from(
+      body.current!.querySelectorAll<HTMLDetailsElement>('details.cv-block'),
+    );
+  }
+  function toggleSections() {
+    const sections = sectionList();
+    const open = !sections.every((section) => section.open);
+    for (const section of sections) section.open = open;
+    // Keep the compact overview in view when the long document shrinks.
+    if (!open)
+      body.current?.closest('main')?.scrollIntoView({ behavior: 'instant' });
+    setExpanded(open);
+  }
   useEffect(() => {
-    // Keep shared links to older entries usable even inside a closed list.
+    const groups = sectionList();
+    if (plain)
+      groups.forEach((group) => {
+        group.open = true;
+      });
+    const sync = () => setExpanded(groups.every((group) => group.open));
+    groups.forEach((group) => group.addEventListener('toggle', sync));
     function revealEntry() {
-      // Some routers treat the old #top anchor as a request for the room.
-      const legacy = location.hash === '#top';
-      const target = document.getElementById(
-        legacy ? 'cv' : location.hash.slice(1),
-      );
+      const id = location.hash === '#top' ? 'cv' : location.hash.slice(1);
+      const target = document.getElementById(id);
       if (!target?.closest('.portfolio')) return;
-      const list = target.closest('details');
-      if (list) list.open = true;
-      if (list || legacy || plain)
-        target.scrollIntoView({ behavior: 'instant' });
+      goToCvTarget(target);
+    }
+    // A link can be selected again after its matching disclosure was closed.
+    function repeatLink(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return;
+      const link =
+        event.target instanceof Element ? event.target.closest('a') : null;
+      if (link?.hash && link.href === location.href) revealEntry();
+    }
+    // The two-page printed CV should be the same whatever the reader expanded.
+    let restore: HTMLDetailsElement[] = [];
+    function beforePrint() {
+      for (const group of groups) {
+        if (
+          !group.open &&
+          ['journey', 'skills', 'education'].includes(group.id)
+        ) {
+          restore.push(group);
+          group.open = true;
+        }
+      }
+    }
+    function afterPrint() {
+      restore.forEach((group) => {
+        group.open = false;
+      });
+      restore = [];
     }
     revealEntry();
     window.addEventListener('hashchange', revealEntry);
-    return () => window.removeEventListener('hashchange', revealEntry);
+    document.addEventListener('click', repeatLink);
+    window.addEventListener('beforeprint', beforePrint);
+    window.addEventListener('afterprint', afterPrint);
+    return () => {
+      groups.forEach((group) => group.removeEventListener('toggle', sync));
+      window.removeEventListener('hashchange', revealEntry);
+      document.removeEventListener('click', repeatLink);
+      window.removeEventListener('beforeprint', beforePrint);
+      window.removeEventListener('afterprint', afterPrint);
+    };
   }, [plain]);
   return (
     <div className="portfolio">
@@ -124,6 +238,10 @@ function Portfolio({ plain }: { plain: boolean }) {
             <Name className="cv-name">Sophie Wilson</Name>
             <p className="cv-role">Senior Helpdesk Technician</p>
           </div>
+          <p className="cv-intro">
+            I support Verisure staff across the UK and Ireland. I automate
+            routine IT tasks and built a helpdesk bot in Microsoft Copilot.
+          </p>
           <div className="cv-contact">
             <span>
               <MapPin size={16} aria-hidden="true" /> Hebburn, UK
@@ -135,107 +253,95 @@ function Portfolio({ plain }: { plain: boolean }) {
               cv.sophiewilson.site
             </a>
           </div>
-          <p className="cv-intro">
-            I help Verisure colleagues across the UK and Ireland with account
-            access and Windows PCs. I also automate helpdesk tasks and built an
-            IT support bot in Microsoft Copilot.
-          </p>
         </header>
-        <div className="cv-layout">
-          <nav id="cv-sections" className="cv-links" aria-label="CV sections">
-            {sections.map(({ id, link }) => {
-              const Icon = icons[id];
-              return (
-                <a key={id} href={'#' + id}>
-                  <Icon size={17} aria-hidden="true" />
-                  {link}
-                </a>
-              );
-            })}
-          </nav>
-          <div className="cv-body">
-            <section id="journey" tabIndex={-1} className="cv-block">
-              <h2>Work experience</h2>
-              {employers.map((job) => (
-                <article
-                  key={job.id}
-                  id={'job-' + job.id}
-                  tabIndex={-1}
-                  className="cv-job"
-                >
-                  <div className="cv-job-header">
-                    <h3>{job.name}</h3>
-                    <span>{job.period}</span>
-                  </div>
-                  <p className="cv-job-role">{job.role}</p>
-                  <p>{job.detail}</p>
-                  {job.highlights && (
-                    <ul>
-                      {job.highlights.map((point) => (
-                        <li key={point}>
-                          <Explain>{point}</Explain>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </article>
-              ))}
-              <details id="responsibilities" className="cv-more">
-                <summary>
-                  More examples of my day-to-day work{' '}
-                  <ChevronDown size={18} aria-hidden="true" />
-                </summary>
-                {ongoing.map((item) => (
-                  <Example item={item} key={item.id} />
-                ))}
-              </details>
-            </section>
-            <section id="skills" tabIndex={-1} className="cv-block">
-              <h2>Technical skills</h2>
-              <p className="cv-help">
-                Select a dotted term for a plain-English explanation.
-              </p>
-              <dl className="cv-skills">
-                {skills.map((skill) => (
-                  <div key={skill.id} id={skill.id} tabIndex={-1}>
-                    <dt>{skill.title}</dt>
-                    <dd>
-                      <Explain>{skill.description}</Explain>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-            <section id="education" tabIndex={-1} className="cv-block">
-              <h2>Qualifications</h2>
-              <ul>
-                {qualifications.map((q) => (
-                  <li key={q.name}>
-                    <strong>
-                      <Explain>{q.name}</Explain>
-                    </strong>{' '}
-                    {q.detail}
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <section id="projects" tabIndex={-1} className="cv-block">
-              <h2>Personal projects</h2>
-              {selectedProjects.map((item) => (
-                <Example item={item} key={item.id} />
-              ))}
-              <details className="cv-more">
-                <summary>
-                  {otherProjects.length} more personal projects{' '}
-                  <ChevronDown size={18} aria-hidden="true" />
-                </summary>
-                {otherProjects.map((item) => (
-                  <Example item={item} key={item.id} />
-                ))}
-              </details>
-            </section>
-            <Timeline />
+        <div className="cv-body" id="cv-sections" ref={body} tabIndex={-1}>
+          <div className="cv-outline">
+            <span>CV sections</span>
+            <button type="button" onClick={toggleSections}>
+              {expanded ? (
+                <ChevronsDownUp size={16} />
+              ) : (
+                <ChevronsUpDown size={16} />
+              )}
+              {expanded ? 'Collapse all' : 'Expand all'}
+            </button>
           </div>
+          <CvSection id="journey">
+            {employers.map((job) => (
+              <article
+                key={job.id}
+                id={'job-' + job.id}
+                tabIndex={-1}
+                className="cv-job"
+              >
+                <div className="cv-job-header">
+                  <h3>{job.name}</h3>
+                  <span>{job.period}</span>
+                </div>
+                <p className="cv-job-role">{job.role}</p>
+                <p>{job.detail}</p>
+                {job.highlights && (
+                  <ul>
+                    {job.highlights.map((point) => (
+                      <li key={point}>
+                        <Explain>{point}</Explain>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            ))}
+            <details id="responsibilities" className="cv-more">
+              <summary>
+                Day-to-day IT tasks <ChevronDown size={18} aria-hidden="true" />
+              </summary>
+              {ongoing.map((item) => (
+                <Example compact item={item} key={item.id} />
+              ))}
+            </details>
+          </CvSection>
+          <CvSection id="skills">
+            <p className="cv-help">
+              Select a dotted term for a plain-English explanation.
+            </p>
+            <dl className="cv-skills">
+              {skills.map((skill) => (
+                <div key={skill.id} id={skill.id} tabIndex={-1}>
+                  <dt>{skill.title}</dt>
+                  <dd>
+                    <Explain>{skill.description}</Explain>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </CvSection>
+          <CvSection id="education">
+            <ul>
+              {qualifications.map((q) => (
+                <li key={q.name}>
+                  <strong>
+                    <Explain>{q.name}</Explain>
+                  </strong>{' '}
+                  {q.detail}
+                </li>
+              ))}
+            </ul>
+          </CvSection>
+          <CvSection id="projects">
+            {selectedProjects.map((item) => (
+              <Example item={item} key={item.id} />
+            ))}
+            <details className="cv-more">
+              <summary>
+                {otherProjects.length} more personal projects{' '}
+                <ChevronDown size={18} aria-hidden="true" />
+              </summary>
+              {otherProjects.map((item) => (
+                <Example compact item={item} key={item.id} />
+              ))}
+            </details>
+          </CvSection>
+          <Timeline />
         </div>
         <footer className="cv-end">
           <a href="#cv">
@@ -250,7 +356,7 @@ function Portfolio({ plain }: { plain: boolean }) {
       <noscript>
         <style>
           {
-            '.workshop,.reading-banner,.cv-help,.cv-room-link{display:none!important}.portfolio .cv-term{all:unset}'
+            '.workshop,.reading-banner,.cv-outline button,.cv-help,.cv-room-link{display:none!important}.portfolio .cv-term{all:unset}'
           }
         </style>
       </noscript>

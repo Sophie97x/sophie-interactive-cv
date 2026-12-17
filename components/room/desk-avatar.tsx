@@ -389,7 +389,7 @@ export function DeskAvatar({ motion }: { motion: boolean }) {
               args={[0.064, 0.073, 0.06, 16]}
               position={[0, 0, -0.052]}
               rotation={[Math.PI / 2, 0, 0]}
-              color="#d9a995"
+              color={skin}
             />
             <Cyl
               args={[0.082, 0.068, 0.075, 16]}

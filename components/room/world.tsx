@@ -4,7 +4,6 @@ import {
   Component,
   useContext,
   useEffect,
-  useMemo,
   useRef,
   type ReactNode,
 } from 'react';
@@ -16,6 +15,7 @@ import {
 } from '@react-three/fiber';
 import * as THREE from 'three';
 import Chair from './gaming-chair';
+import { Screen } from './desk-screen';
 import { cameraView, rackPosition, rackAngle } from './camera-views';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
@@ -123,91 +123,6 @@ export const places = [
   },
 ] as const;
 export type PlaceId = (typeof places)[number]['id'];
-type V3 = [number, number, number];
-
-function Screen({
-  position,
-  rotation = [0, 0, 0],
-  variant = 0,
-}: {
-  position: V3;
-  rotation?: V3;
-  variant?: number;
-}) {
-  const moving = useContext(MotionContext);
-  const screenMaterial = useRef<THREE.MeshBasicMaterial>(null),
-    screenTime = useRef(0);
-  useFrame((_, dt) => {
-    if (moving) screenTime.current += Math.min(dt, 0.05);
-    if (screenMaterial.current)
-      screenMaterial.current.color.setHSL(
-        (screenTime.current / 24 + 0.5 + variant * 0.15) % 1,
-        0.4,
-        0.78,
-      );
-  });
-  const texture = useMemo(() => {
-    const c = document.createElement('canvas');
-    c.width = 768;
-    c.height = 448;
-    const x = c.getContext('2d')!;
-    x.fillStyle = variant ? '#283642' : '#223f36';
-    x.fillRect(0, 0, 768, 448);
-    x.fillStyle = variant ? '#344b58' : '#31554a';
-    x.fillRect(0, 0, 768, 48);
-    ['#e3a49a', '#ead293', '#a8c79a'].forEach((col, i) => {
-      x.fillStyle = col;
-      x.beginPath();
-      x.arc(26 + i * 28, 24, 7, 0, 7);
-      x.fill();
-    });
-    x.fillStyle = '#ecf1df';
-    x.font = 'bold 43px monospace';
-    x.fillText(
-      variant ? 'little things, built.' : "hello, i'm sophie :)",
-      34,
-      116,
-    );
-    x.font = '23px monospace';
-    const lines = variant
-      ? [
-          '> software + hardware',
-          '> ideas into working things',
-          '> always learning something',
-          '',
-          '  [ all projects ] ↗',
-        ]
-      : [
-          '> support. build. automate.',
-          '> Windows / Linux / networks',
-          '> Python / PowerShell / TypeScript',
-          '',
-          '  [ explore my journey ] ↗',
-        ];
-    lines.forEach((s, i) => {
-      x.fillStyle = i === 4 ? '#f4c197' : '#b5d1c2';
-      x.fillText(s, 35, 177 + i * 47);
-    });
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  }, [variant]);
-  useEffect(() => () => texture.dispose(), [texture]);
-  return (
-    <group position={position} rotation={rotation}>
-      <Box args={[0.52, 0.055, 0.32]} color="#dfdad0" position={[0, 0.03, 0]} />
-      <Box args={[0.075, 0.28, 0.07]} color="#dad6ce" position={[0, 0.18, 0]} />
-      <Box args={[1.45, 0.9, 0.075]} color="#24252a" position={[0, 0.74, 0]} />
-      <Box args={[0.56,0.36,0.035]} color="#343942" position={[0,0.71,-0.05]} />
-      <Box args={[1.27,0.024,0.013]} color={variant ? '#9cc6c9':'#da9a95'} position={[0,0.39,-0.04]} />
-      <Box args={[0.074,0.51,0.085]} color="#525866" position={[0,0.42,-0.095]} />
-      <mesh position={[0, 0.74, 0.043]}>
-        <planeGeometry args={[1.32, 0.77]} />
-        <meshBasicMaterial ref={screenMaterial} map={texture} />
-      </mesh>
-    </group>
-  );
-}
 
 function PC({ motion }: { motion: boolean }) {
   const fans = useRef<THREE.Group>(null);
@@ -312,7 +227,7 @@ function PC({ motion }: { motion: boolean }) {
             <group key={y} position={[0, y, 0.002]}>
               {Array.from({ length: 7 }, (_, i) => (
                 <group key={i} rotation={[0, 0, (i * Math.PI * 2) / 7]}>
-                  <mesh position={[0, 0.075, 0]} rotation={[0, 0, -0.45]}>
+                  <mesh position={[0, 0.075, 0]} rotation={[0, 0, -0.45]} scale={[0.56,1,1]}>
                     <circleGeometry args={[0.065, 12]} />
                     <meshStandardMaterial
                       color="#536876"
@@ -395,7 +310,7 @@ function A1Printer({
       rotation={[0, Math.PI / 2 - 0.25, 0]}
       scale={0.9}
     >
-      <Box args={[1.04, 0.16, 0.93]} position={[0, 0.08, 0]} color="#e6e5df" />
+      <Box radius={0.053} args={[1.04, 0.16, 0.93]} position={[0, 0.08, 0]} color="#e6e5df" />
       <Box
         args={[0.84, 0.075, 0.67]}
         position={[0, 0.18, 0.08]}
@@ -414,6 +329,8 @@ function A1Printer({
         position={[0, 1.28, -0.29]}
         color="#e5e5df"
       />
+      <Cable points={[[0.65,0.64,-0.34],[0.66,1.33,-0.31],[0.45,1.46,-0.29],[0.31,1.3,-0.28]]} radius={0.009} color="#db8da2" />
+      {[-0.43,0.43].map(x=><Cyl key={x} args={[0.013,0.013,1.02,12]} position={[x,0.73,-0.239]} color="#78878d" />)}
       <group ref={gantry}>
         <Box
           args={[0.94, 0.06, 0.065]}
@@ -484,15 +401,20 @@ function A1Printer({
       </group>
       <group ref={head}>
         <Box
-          args={[0.22, 0.24, 0.23]}
+          radius={0.03} args={[0.22, 0.24, 0.23]}
           position={[0, 0.66, -0.17]}
           color="#edece8"
         />
         <Box
-          args={[0.14, 0.12, 0.015]}
+          radius={0.007} args={[0.14, 0.12, 0.015]}
           position={[0, 0.68, -0.04]}
           color="#53685d"
         />
+        <mesh position={[0,0.68,-0.03]}>
+          <torusGeometry args={[0.043,0.007,8,24]} />
+          <meshStandardMaterial color="#d9ece6"/>
+        </mesh>
+        <Cyl args={[0.018,0.018,0.012,16]} rotation={[Math.PI/2,0,0]} color="#242e34" position={[0,0.68,-0.028]} />
         <Cyl
           args={[0.025, 0.01, 0.1, 8]}
           position={[0, 0.49, -0.15]}
@@ -500,7 +422,7 @@ function A1Printer({
         />
       </group>
       <Box
-        args={[0.25, 0.13, 0.17]}
+        radius={0.02} args={[0.25, 0.13, 0.17]}
         position={[0.41, 0.19, 0.54]}
         color="#e6e5df"
       />
@@ -509,28 +431,43 @@ function A1Printer({
         position={[0.41, 0.22, 0.63]}
         color="#76b3a4"
       />
-      <group position={[0.86, 0.12, -0.42]}>
+      <Box args={[0.115,0.087,0.115]} position={[0.41,0.117,0.492]} color="#6b746e" />
+      <Box args={[0.157,0.013,0.004]} position={[0.41,0.202,0.637]} color="#253a43" />
+      {printTime > 2 && (
+        <mesh scale={[printTime/PRINT_DURATION,1,1]} position={[0.332 + (0.078*printTime)/PRINT_DURATION,0.202,0.641]}>
+          <boxGeometry args={[0.156,0.012,0.003]} />
+          <meshBasicMaterial color="#eef4c2" />
+        </mesh>
+      )}
+      <group position={[0.86, 0.036, -0.42]}>
         <Cyl args={[0.24, 0.24, 0.06, 16]} color="#e6e5df" />
         <Cyl
           args={[0.035, 0.035, 1, 8]}
           color="#9caea4"
           position={[0, 0.5, 0]}
         />
+        {[0.58,1.004].map(y=>(
+          <Box key={y} args={[0.48,0.055,0.045]} radius={0.018} position={[0,y,-0.078]} color="#899792"/>
+        ))}
         <group ref={spools}>
           {['#eab2b3', '#9fcabc', '#e9d397', '#abc5da'].map((c, i) => (
             <group
               key={c}
               position={[
-                ((i % 2) - 0.5) * 0.34,
-                0.58 + Math.floor(i / 2) * 0.4,
+                ((i % 2) - 0.5) * 0.424,
+                0.58 + Math.floor(i / 2) * 0.424,
                 0,
               ]}
             >
-              <Cyl
-                args={[0.2, 0.2, 0.12, 20]}
-                color="#ece6da"
-                rotation={[Math.PI / 2, 0, 0]}
-              />
+              {[-1,1].map((side)=>(
+                <mesh key={side} position={[0,0,side*0.07]}>
+                  <torusGeometry args={[0.181,0.015,8,36]}/>
+                  <meshStandardMaterial color="#f5ecdc" />
+                </mesh>
+              ))}
+              {[0,1,2].map(i=><group key={i} rotation={[0,0,i*Math.PI/3]}>
+                <Box args={[0.351,0.014,0.012]} color="#f2ede5" position={[0,0,0.075]}/>
+              </group>)}
               <Cyl
                 args={[0.17, 0.17, 0.14, 20]}
                 color={c}
@@ -568,7 +505,7 @@ function Marker({
   });
   const act = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    onSelect(place.id);
+    if (e.delta <= 5) onSelect(place.id);
   };
   return (
     <group
@@ -633,7 +570,7 @@ function Room({
 }) {
   const pick = (id: PlaceId) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    onSelect(id);
+    if (e.delta <= 5) onSelect(id);
   };
   /**
    * Zones the owner chose to keep. Hidden ones are not rendered at all, and a
@@ -661,6 +598,8 @@ function Room({
             wall={room.wall}
             floor={room.floor}
             shell={room.shell}
+            zones={room.zones}
+            plants={room.plants}
           />
           {/* Both live in the pitched roof, so the flat-ceilinged rooms
               get the wall window built into their shell instead. */}
@@ -684,9 +623,9 @@ function Room({
         )}
         {/* Pot plants dotted into the corners the furniture leaves free. */}
         {[
-          [-3.9, 0, 2.3],
-          [4.1, 0, 2.4],
-          [-2.4, 0, -2.9],
+          [-3.9, 0.013, 2.3],
+          [3.1, 0.013, 2.54],
+          [-2.4, 0.013, -2.9],
         ]
           .slice(0, room.plants)
           .map(([x, y, z]) => (
@@ -719,7 +658,7 @@ function Room({
             <group rotation={[0, Math.PI, 0]}>
               {[-1.15, 0, 1.15].map((x, i) => (
                 <group key={x} scale={0.78} position={[x, 1.105, 0]}>
-                  <Screen position={[0, 0, 0]} variant={i % 2} rotation={[0,-x * 0.14,0]} />
+                  <Screen position={[0, 0, 0]} variant={i} mirrored={flip < 0} rotation={[0,-x * 0.14,0]} />
                   <Cable radius={0.012} points={[[0.13,0.68,-0.055],[0.14,0.39,-0.14],[0.045,0.16,-0.16],[0.04,0.04,-0.065]]} />
                 </group>
               ))}
@@ -816,7 +755,7 @@ function Room({
         {show('radio') && (
         <group position={[3.5, 0, -3.64]} onClick={pick('radio')}>
           <Box
-            args={[0.83, 1.55, 0.55]}
+            radius={0.032} args={[0.83, 1.55, 0.55]}
             position={[0, 0.78, 0]}
             color="#f3eee8"
           />
