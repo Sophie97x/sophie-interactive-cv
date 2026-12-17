@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
+import type { ZoneId } from '@/lib/profile';
 
-function floorTexture() {
+function floorTexture(zones: ZoneId[], plants: number) {
   const canvas = document.createElement('canvas');
   canvas.width = 1152;
   canvas.height = 896;
@@ -50,7 +51,7 @@ function floorTexture() {
     context.fillRect(0, top + boardHeight - 2, canvas.width, 2);
   }
 
-  const backShade = context.createLinearGradient(0, 0, 0, canvas.height);
+  const backShade = context.createLinearGradient(0, canvas.height, 0, 0);
   backShade.addColorStop(0, 'rgba(102, 72, 47, 0.14)');
   backShade.addColorStop(0.28, 'rgba(102, 72, 47, 0)');
   context.fillStyle = backShade;
@@ -60,6 +61,52 @@ function floorTexture() {
   leftShade.addColorStop(1, 'rgba(102, 72, 47, 0)');
   context.fillStyle = leftShade;
   context.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Bake the soft contact shade into the boards, leaving the hatch cut-out clear.
+  // The shell is stretched to 11.25 by 9.1 world units in the room.
+  function shade(
+    x: number,
+    z: number,
+    width: number,
+    depth: number,
+    alpha: number,
+  ) {
+    context.save();
+    context.translate(
+      (x / 11.25 + 0.5) * canvas.width,
+      (0.5 - z / 9.1) * canvas.height,
+    );
+    context.scale(
+      (width * canvas.width) / 11.25,
+      (depth * canvas.height) / 9.1,
+    );
+    const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+    gradient.addColorStop(0, 'rgba(56,33,30,' + alpha + ')');
+    gradient.addColorStop(0.54, 'rgba(56,33,30,' + alpha * 0.68 + ')');
+    gradient.addColorStop(1, 'rgba(56,33,30,0)');
+    context.fillStyle = gradient;
+    context.fillRect(-1, -1, 2, 2);
+    context.restore();
+  }
+  shade(4.4, 3.15, 1.15, 1.08, 0.49);
+  if (zones.includes('desk')) {
+    shade(1.25, -0.65, 2.82, 1.19, 0.32);
+    shade(1.25, -1.88, 0.98, 0.83, 0.32);
+    shade(2.8, -0.65, 0.52, 0.69, 0.4);
+    for (const x of [-0.78, 3.28])
+      for (const z of [-1.28, -0.02]) shade(x, z, 0.21, 0.21, 0.38);
+  }
+  if (zones.includes('repair')) shade(-4.45, 0.34, 1.1, 2.0, 0.32);
+  if (zones.includes('homelab')) shade(4.56, 0.68, 1.14, 0.87, 0.52);
+  if (zones.includes('projects')) shade(-1.55, -3.9, 1, 0.63, 0.42);
+  if (zones.includes('work')) shade(0.85, -3.95, 1.2, 0.65, 0.47);
+  if (zones.includes('radio')) shade(3.5, -3.64, 0.8, 0.56, 0.45);
+  for (const [x, z] of [
+    [-3.9, 2.3],
+    [3.1, 2.54],
+    [-2.4, -2.9],
+  ].slice(0, plants))
+    shade(x, z, 0.5, 0.43, 0.45);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -73,8 +120,16 @@ function floorTexture() {
 }
 
 /** Drop-in oak flooring for the 9 × 7 attic ShapeGeometry. */
-export function OakFloorMaterial({ color }: { color: string }) {
-  const texture = useMemo(() => floorTexture(), []);
+export function OakFloorMaterial({
+  color,
+  zones,
+  plants,
+}: {
+  color: string;
+  zones: ZoneId[];
+  plants: number;
+}) {
+  const texture = useMemo(() => floorTexture(zones, plants), [zones, plants]);
   useEffect(() => () => texture.dispose(), [texture]);
 
   return (

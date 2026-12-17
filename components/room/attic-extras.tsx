@@ -532,6 +532,9 @@ export function HomeLab({ mirrored }: { mirrored: boolean }) {
   return (
     <group>
       <Box
+        radius={0.017}
+        roughness={0.45}
+        metalness={0.25}
         args={[1.18, 0.035, 0.78]}
         position={[0, 1.45, 0.08]}
         color="#55515f"
@@ -539,14 +542,25 @@ export function HomeLab({ mirrored }: { mirrored: boolean }) {
       {[-1, 1].map((side) => (
         <Box
           key={side}
+          radius={0.018}
           args={[0.04, 0.27, 0.68]}
           position={[side * 0.57, 1.32, 0.08]}
           color="#55515f"
         />
       ))}
       <HomelabLaptop mirrored={mirrored} />
-      <Box args={[1.35, 0.07, 0.9]} position={[0, 0.2, 0]} color="#c6a275" />
-      <Box args={[1.35, 0.07, 0.9]} position={[0, 1.18, 0]} color="#c6a275" />
+      <Box
+        radius={0.018}
+        args={[1.35, 0.07, 0.9]}
+        position={[0, 0.2, 0]}
+        color="#c6a275"
+      />
+      <Box
+        radius={0.018}
+        args={[1.35, 0.07, 0.9]}
+        position={[0, 1.18, 0]}
+        color="#c6a275"
+      />
       {[-1, 1].map((s) => (
         <Box
           key={s}
@@ -555,8 +569,14 @@ export function HomeLab({ mirrored }: { mirrored: boolean }) {
           color="#49434d"
         />
       ))}
-      <group position={[-0.3, 1.27, 0]} scale={0.58}>
-        <Box args={[0.88, 0.14, 0.7]} color="#28282f" />
+      <Box
+        args={[1.15, 0.028, 0.49]}
+        radius={0.012}
+        position={[0, 1.229, 0]}
+        color="#343644"
+      />
+      <group position={[-0.3, 1.284, 0]} scale={0.58}>
+        <Box radius={0.027} args={[0.88, 0.14, 0.7]} color="#28282f" />
         <Box
           args={[0.75, 0.075, 0.015]}
           color="#17171d"
@@ -582,8 +602,8 @@ export function HomeLab({ mirrored }: { mirrored: boolean }) {
           position={[0.13, 0.01, 0.375]}
         />
       </group>
-      <group position={[0.31, 1.27, 0]} scale={0.55}>
-        <Box args={[0.75, 0.12, 0.44]} color="#d7d9df" />
+      <group position={[0.31, 1.276, 0]} scale={0.55}>
+        <Box radius={0.017} args={[0.75, 0.12, 0.44]} color="#d7d9df" />
         {[-0.25, -0.12, 0.01, 0.14].map((x) => (
           <group key={x}>
             <Box
@@ -610,8 +630,13 @@ export function HomeLab({ mirrored }: { mirrored: boolean }) {
           [0.39, 1.27, 0.13],
         ]}
       />
+      <Box
+        args={[1.2, 0.065, 0.79]}
+        position={[0, 0.2675, 0]}
+        color="#383844"
+      />
       <group position={[0, 0.47, 0]}>
-        <Box args={[1.22, 0.34, 0.81]} color="#989da6" />
+        <Box radius={0.02} args={[1.22, 0.34, 0.81]} color="#989da6" />
         <Box
           args={[1.24, 0.31, 0.045]}
           color="#343740"
@@ -630,7 +655,12 @@ export function HomeLab({ mirrored }: { mirrored: boolean }) {
             key={i}
             position={[-0.41 + (i % 4) * 0.21, i < 4 ? 0.07 : -0.065, 0.454]}
           >
-            <Box args={[0.185, 0.11, 0.025]} color="#1e2027" />
+            <Box radius={0.011} args={[0.185, 0.11, 0.025]} color="#1e2027" />
+            <Box
+              args={[0.087, 0.018, 0.019]}
+              position={[0, -0.018, 0.017]}
+              color="#434c59"
+            />
             <Box
               args={[0.11, 0.012, 0.027]}
               color="#747c87"
@@ -656,7 +686,20 @@ export function HomeLab({ mirrored }: { mirrored: boolean }) {
             </mesh>
           ))}
         </group>
-        <mesh position={[0.445, 0, 0.449]}>
+        <Cyl
+          args={[0.049, 0.049, 0.016, 24]}
+          rotation={[Math.PI / 2, 0, 0]}
+          position={[0.445, 0, 0.45]}
+          color="#1d2630"
+        />
+        <Box
+          args={[0.009, 0.036, 0.009]}
+          position={[0.445, 0.013, 0.46]}
+          color="#97d7df"
+          emissive="#91deec"
+          emissiveIntensity={0.7}
+        />
+        <mesh position={[0.445, 0, 0.459]}>
           <ringGeometry args={[0.051, 0.061, 32]} />
           <meshBasicMaterial color="#92c4d5" />
         </mesh>
@@ -695,6 +738,43 @@ export function HomeLab({ mirrored }: { mirrored: boolean }) {
         color="#363a48"
         position={[0, 1.094, 0]}
       />
+      {/* Recessed vent and patch lead guides behind the hanging label. */}
+      <Box
+        args={[1.19, 0.335, 0.07]}
+        radius={0.025}
+        position={[0, 0.893, 0.18]}
+        color="#242a35"
+      />
+      {Array.from({ length: 6 }, (_, i) => (
+        <Box
+          key={i}
+          args={[1.1, 0.017, 0.022]}
+          position={[0, 0.785 + i * 0.044, 0.218]}
+          color="#434957"
+        />
+      ))}
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          {[0.265, 0.685, 1.09].map((y) => (
+            <Cyl
+              key={y}
+              args={[0.014, 0.014, 0.012, 10]}
+              rotation={[Math.PI / 2, 0, 0]}
+              color="#abb8bb"
+              position={[0.64 * side, y, 0.425]}
+            />
+          ))}
+        </group>
+      ))}
+      {['#6daebf', '#d6a05e'].map((color, i) => (
+        <Box
+          key={color}
+          args={[0.031, 0.026, 0.061]}
+          position={[0.172 + i * 0.072, 1.276, 0.159]}
+          radius={0.006}
+          color={color}
+        />
+      ))}
       <group position={[-0.12, 0.89, 0.37]} scale={[mirrored ? -1 : 1, 1, 1]}>
         <Banner text="HOMELAB" position={[0, 0, 0]} width={0.71} />
       </group>

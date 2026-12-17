@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Command } from 'cmdk';
 import { ArrowDownRight, Search, X } from 'lucide-react';
+import { goToCvTarget } from './cv-navigation';
 import { searchCV } from '@/content/cv-search';
 
 export function CvSearch({ onClose }: { onClose: () => void }) {
@@ -20,16 +21,9 @@ export function CvSearch({ onClose }: { onClose: () => void }) {
     const target = document.getElementById(id);
     if (!target) return;
     dialog.current?.close();
-    const group = target.closest('details');
-    if (group) group.open = true;
-    // A repeated selection must work even if the fragment didn't change.
+    // A repeated search may point to a section the reader just closed.
     window.location.assign('#' + id);
-    const focusTarget =
-      target instanceof HTMLDetailsElement
-        ? target.querySelector('summary')
-        : target;
-    focusTarget?.focus({ preventScroll: true });
-    target.scrollIntoView({ behavior: 'instant' });
+    goToCvTarget(target);
   }
 
   return (

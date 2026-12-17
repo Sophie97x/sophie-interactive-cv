@@ -37,6 +37,18 @@ body:has(.experience.night) .cv-definition {
 html:has(.portfolio) {
   scroll-padding-top: 4.25rem;
 }
+/* A linked overview focuses the name without outlining the entire page. */
+.portfolio main:focus,
+.cv-body:focus {
+  outline: none;
+}
+.portfolio main:focus-visible .cv-name,
+.cv-body:focus-visible .cv-outline > span {
+  text-decoration: underline;
+  text-decoration-color: var(--cv-accent);
+  text-underline-offset: 0.15em;
+  text-decoration-thickness: 2px;
+}
 .portfolio main {
   max-width: 67rem;
   padding: 0 clamp(1.2rem, 5vw, 3rem);
@@ -58,7 +70,7 @@ html:has(.portfolio) {
 .portfolio a:hover {
   text-decoration-thickness: 2px;
 }
-.portfolio :is(summary, a):focus-visible,
+.portfolio :is(summary, a, .cv-outline button):focus-visible,
 .experience .reading-banner :focus-visible {
   outline: 3px solid var(--cv-accent);
   outline-offset: 2px;
@@ -93,11 +105,9 @@ html:has(.portfolio) {
 }
 .cv-profile {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 1.1rem 2rem;
+  gap: 1.1rem;
   align-items: center;
-  padding: 2.6rem 0 2rem;
-  border-bottom: 1px solid var(--cv-line);
+  padding: 0.4rem 0 1.4rem;
 }
 .cv-profile .cv-name {
   font:
@@ -131,37 +141,94 @@ html:has(.portfolio) {
   max-width: 71ch;
   text-wrap: pretty;
 }
-.cv-layout {
+.cv-outline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--cv-muted);
+  margin-bottom: 0.3rem;
+}
+.cv-outline > span {
+  font: 600 0.75rem var(--font-mono, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.cv-outline button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.45rem;
+  color: var(--cv-accent);
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cv-outline button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cv-section-label {
+  color: var(--cv-ink);
+}
+.cv-section-label small {
+  display: block;
+  margin-top: 0.28rem;
+  color: var(--cv-muted);
+  letter-spacing: normal;
+  font:
+    400 0.94rem/1.4 Arial,
+    Helvetica,
+    sans-serif;
+}
+.cv-symbol {
   display: grid;
-  grid-template-columns: 12rem minmax(0, 1fr);
-  gap: clamp(2rem, 5vw, 4.75rem);
-  align-items: start;
+  place-items: center;
+  width: 2.55rem;
+  height: 2.55rem;
+  border-radius: 0.9rem;
+  color: var(--cv-accent);
+  background: var(--cv-tint);
 }
-.cv-links {
-  position: sticky;
-  top: 5rem;
-  padding-block: 1.85rem;
+.cv-block > summary > h2 {
   display: grid;
-  gap: 0.15rem;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+  font-size: clamp(1.45rem, 2.2vw, 1.8rem);
+  margin: 0;
 }
-.cv-links a {
-  gap: 0.8em;
-  font-size: 1rem;
-  font-weight: 500;
-  min-height: 2.8rem;
-  text-decoration: none;
-  color: var(--cv-body);
-}
-.cv-links svg {
+.cv-block > summary > h2 > svg {
   color: var(--cv-accent);
 }
-.cv-links a:hover {
-  text-decoration: underline;
+.cv-block[open] > summary .cv-section-label,
+.cv-block > summary:hover .cv-section-label {
+  color: var(--cv-accent);
 }
-.cv-block {
-  padding: 2.25rem 0;
+.cv-block > summary:hover .cv-symbol {
+  background: var(--cv-accent);
+  color: var(--cv-paper);
 }
-.cv-block + .cv-block,
+.cv-block[open] > summary small {
+  display: none;
+}
+.cv-section-body {
+  padding-top: 0.6rem;
+}
+.cv-section-body .cv-help {
+  margin-block: 0 0.55rem;
+}
+.cv-block .cv-item {
+  margin-left: 0.8rem;
+}
+.cv-block .cv-item > summary {
+  font-size: 1rem;
+  padding-block: 0.65rem;
+  min-height: 44px;
+}
+.cv-block .cv-item[open] > summary {
+  font-weight: bold;
+}
 .cv-job + .cv-job,
 .cv-example + .cv-example,
 .cv-skills > div + div,
@@ -224,9 +291,6 @@ html:has(.portfolio) {
 .cv-more {
   margin-block: 1.25rem 0;
 }
-.cv-archive > p {
-  margin-block: -0.65rem 1.25rem;
-}
 .portfolio summary {
   list-style: none;
   display: flex;
@@ -235,7 +299,7 @@ html:has(.portfolio) {
   padding: 0.95rem 0;
   font-weight: 500;
 }
-.portfolio summary:hover {
+.portfolio details:not(.cv-block) > summary:hover {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -246,11 +310,12 @@ html:has(.portfolio) {
   flex: none;
   font-variant-numeric: tabular-nums;
 }
-.portfolio summary svg {
+.portfolio summary > svg {
   flex: none;
   margin-left: auto;
 }
-.portfolio details[open] > summary svg {
+.portfolio details[open] > summary > svg,
+.cv-block[open] > summary > h2 > svg {
   transform: rotate(180deg);
 }
 .portfolio details[open] {
@@ -266,35 +331,67 @@ html:has(.portfolio) {
   border-top: 1px solid var(--cv-line);
   background: transparent;
 }
-@media screen and (max-width: 800px) {
-  .cv-layout {
+@media screen {
+  .portfolio main {
+    display: grid;
+    grid-template-columns: minmax(16rem, 0.8fr) minmax(0, 1.6fr);
+    align-items: start;
+    gap: 1.8rem clamp(2rem, 6vw, 5.25rem);
+    min-height: calc(100svh - 4.25rem);
+    grid-template-rows: 1fr auto;
+    padding-top: clamp(2rem, 6vh, 4rem);
+    max-width: 72rem;
+  }
+  .cv-profile .cv-name {
+    font-size: clamp(2.45rem, 4vw, 3.45rem);
+    text-wrap: balance;
+  }
+  .cv-role {
+    font-size: 1.12rem;
+  }
+  .cv-end {
+    grid-column: 1 / -1;
+  }
+  .cv-body {
+    min-width: 0;
+  }
+  .cv-block > summary {
+    padding-block: 1.18rem;
+  }
+  .cv-block:last-of-type {
+    border-bottom: 1px solid var(--cv-line);
+  }
+  .cv-block[open] .cv-skills > div {
+    grid-template-columns: 32% minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
+@media screen and (min-width: 851px) and (min-height: 610px) {
+  .cv-profile {
+    position: sticky;
+    top: 5.5rem;
+  }
+}
+@media screen and (max-width: 850px) {
+  .portfolio main {
     display: block;
+    padding-top: 1.45rem;
   }
   .cv-profile {
-    grid-template-columns: 1fr;
     gap: 0.8rem;
-    padding-block: 1.65rem 1.3rem;
+    padding-block: 0 1.25rem;
   }
   .cv-contact {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem 1.25rem;
+    gap: 0.35rem 1.25rem;
     font-size: 0.95rem;
   }
-  .cv-links {
-    position: static;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0 0.35rem;
-    padding-block: 0.5rem;
-    border-bottom: 1px solid var(--cv-line);
+  .cv-block > summary {
+    padding-block: 0.9rem;
   }
-  .cv-links a {
-    font-size: 0.95rem;
-    color: var(--cv-accent);
-    text-decoration: underline;
-  }
-  .cv-block {
-    padding-block: 1.75rem;
+  .cv-end {
+    border-top: none;
   }
 }
 @media screen and (max-width: 600px) {
@@ -304,24 +401,29 @@ html:has(.portfolio) {
   .cv-job-header {
     display: block;
   }
-  .cv-links svg {
-    display: none;
-  }
   .cv-skills dt {
     margin-bottom: 0.2rem;
   }
-  .cv-archive summary {
+  .cv-archive .cv-section-body summary {
     align-items: baseline;
   }
-}
-@media screen and (max-width: 370px) {
-  .cv-links {
-    grid-template-columns: 1fr 1fr;
+  .cv-block > summary > h2 {
+    gap: 0.65rem;
+    font-size: 1.36rem;
   }
-}
-@media screen and (max-height: 480px) {
-  .cv-links {
-    position: static;
+  .cv-section-label small {
+    font-size: 0.88rem;
+  }
+  .cv-symbol {
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 0.7rem;
+  }
+  .cv-block > summary > h2 > svg {
+    width: 1.1rem;
+  }
+  .cv-end {
+    font-size: 0.9rem;
   }
 }
 @media print {
@@ -348,10 +450,23 @@ html:has(.portfolio) {
     max-width: none;
     background: white;
   }
-  .cv-layout {
+  .portfolio .cv-block,
+  .portfolio .cv-block > summary,
+  .portfolio .cv-block[open],
+  .portfolio .cv-section-body {
+    padding: 0;
+    border: 0;
+  }
+  .portfolio .cv-block > summary,
+  .portfolio .cv-block > summary > h2 {
     display: block;
   }
-  .cv-links,
+  .cv-block::details-content {
+    content-visibility: visible;
+  }
+  .cv-outline,
+  .cv-symbol,
+  .cv-section-label small,
   .cv-end,
   .cv-more,
   .cv-archive,
@@ -361,6 +476,8 @@ html:has(.portfolio) {
     display: none !important;
   }
   .cv-profile {
+    grid-template-columns: 1fr auto;
+    border-bottom: 1px solid var(--cv-line);
     padding: 0 0 12pt;
     gap: 10pt;
   }
@@ -371,6 +488,7 @@ html:has(.portfolio) {
     font-size: 14pt;
   }
   .cv-contact {
+    grid-area: 1 / 2;
     font-size: 11pt;
     gap: 1pt;
   }
@@ -380,7 +498,7 @@ html:has(.portfolio) {
   .cv-intro {
     max-width: none;
   }
-  .portfolio h2 {
+  .portfolio .cv-block > summary > h2 {
     font:
       bold 16pt/1.2 Arial,
       sans-serif;

@@ -5,6 +5,7 @@ import { sitePath } from '@/lib/site';
 import {
   ArrowUp,
   ArrowDown,
+  ChevronDown,
   ArrowRight,
   Server,
   BriefcaseBusiness,
@@ -65,6 +66,14 @@ type Shelf = keyof typeof shelves;
 const shelfIds = Object.keys(shelves) as Shelf[];
 const pageSize = 8;
 
+function normalizeShelfSearch(text: string) {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/home[ -]?lab/g, 'homelab')
+    .replace(/wi[ -]?fi/g, 'wifi');
+}
+
 const roomCopy: Record<
   PlaceId,
   { title: string; intro: string; tags: string[]; ids: string[] }
@@ -76,7 +85,7 @@ const roomCopy: Record<
     ids: [],
   },
   desk: {
-    title: 'Where the problem solving happens.',
+    title: 'My IT support work',
     intro:
       'I help people get back to work, make fiddly jobs simpler and keep our IT running.',
     tags: ['Senior Helpdesk Technician', 'Verisure', 'UK & Ireland'],
@@ -90,30 +99,30 @@ const roomCopy: Record<
     ],
   },
   printer: {
-    title: 'From an idea to something you can hold.',
+    title: 'My 3D printer',
     intro:
-      'My Bambu A1 turns little ideas into real things: radio cases, sliding keyboards and plenty of fun prints.',
+      'I print radio cases and sliding keyboards on my Bambu A1. Watch it build a bunny layer by layer.',
     tags: ['Bambu Lab A1 Combo', 'CAD → STL → 3MF', 'PLA & PETG'],
     ids: ['p-heltec-case', 'p-simpsons'],
   },
   homelab: {
     title: 'Inside my homelab.',
     intro:
-      'I host this CV at home on Proxmox. The laptop shows a short Python example that prints a message for each app.',
+      'I host this CV at home on Proxmox. The laptop shows a Python example with simulated output.',
     tags: ['Proxmox VE', 'Docker', 'Linux', 'macOS'],
     ids: ['p-homelab', 'p-autopick', 'p-agents', 'p-hermes'],
   },
   repair: {
-    title: 'It started with taking things apart.',
+    title: 'My repair business',
     intro:
-      'I ran my own repair business: fixing PCs, phones and consoles, looking after customers and keeping the whole thing ticking.',
+      'At Blyth Repair, I fixed PCs, phones and consoles and managed customer enquiries and accounts.',
     tags: ['PCs, phones & consoles', 'Diagnostics & customer care'],
     ids: ['m-blyth-start', 'm-overlap', 'm-png-start', 'm-bureau'],
   },
   radio: {
-    title: 'Small devices. Interesting connections.',
+    title: 'Building mesh radios',
     intro:
-      'I set up Meshtastic and MeshCore, flash radios and make cases for them. Tiny hardware, lots to explore.',
+      'I set up radios with Meshtastic and MeshCore and print cases to fit the hardware.',
     tags: ['EU 868 MHz', 'Heltec ESP32-S3', 'Meshtastic', 'MeshCore'],
     ids: ['p-meshtastic', 'p-bobcat', 'p-heltec-case'],
   },
@@ -138,11 +147,16 @@ const roomCopy: Record<
 
 function EntryDetail({ entry }: { entry: Entry }) {
   return (
-    <article className="room-entry">
+    <details className="room-entry">
+      <summary>
+        <h3>
+          {entry.title}
+          <ChevronDown aria-hidden="true" size={18} />
+        </h3>
+      </summary>
       <div className="room-entry-meta">
         <span>{statusLabel(entry.status)}</span>
       </div>
-      <h3>{entry.title}</h3>
       {entry.url && (
         <a href={entry.url} target="_blank" rel="noreferrer">
           Open project ↗
@@ -163,7 +177,7 @@ function EntryDetail({ entry }: { entry: Entry }) {
           ))}
         </div>
       )}
-    </article>
+    </details>
   );
 }
 
@@ -215,16 +229,11 @@ export default function Workshop() {
     return () => clearInterval(timer);
   }, [printComplete, printing, motion, visible, ready, gallery, plain, failed]);
   const shelf = gallery ? shelves[gallery] : null;
-  const query = search
-    .trim()
-    .toLowerCase()
-    .replace(/home[ -]?lab/g, 'homelab');
+  const query = normalizeShelfSearch(search);
   const shelfItems = (shelf?.entries ?? []).filter((entry) =>
-    [entry.title, entry.description, ...entry.stack]
-      .join(' ')
-      .toLowerCase()
-      .replace(/home[ -]?lab/g, 'homelab')
-      .includes(query),
+    normalizeShelfSearch(
+      [entry.title, entry.description, ...entry.stack].join(' '),
+    ).includes(query),
   );
   const pageItems = shelfItems.slice(
     shelfPage * pageSize,
@@ -572,6 +581,7 @@ export default function Workshop() {
             <ProjectShelf
               zoomCommand={zoomCommand}
               entries={pageItems}
+              startIndex={shelfPage * pageSize}
               hobby={gallery === 'hobby'}
               motion={motion && visible}
               onSelect={setSelectedProject}
@@ -599,7 +609,9 @@ export default function Workshop() {
                       hoveredProject?.id === p.id ? 'highlighted' : undefined
                     }
                   >
-                    <span>{String(i + 1).padStart(2, '0')}</span>
+                    <span>
+                      {String(shelfPage * pageSize + i + 1).padStart(2, '0')}
+                    </span>
                     {p.title}
                     <ArrowUpRight size={15} />
                   </button>
@@ -801,20 +813,21 @@ export default function Workshop() {
               </div>
               <button
                 onClick={() => {
-                  if (printTime >= PRINT_DURATION) {
-                    setPrintTime(0);
+                  if (printComplete) setPrintTime(0);
+                  if (printComplete || !motion || !printing) {
+                    setMotion(true);
                     setPrinting(true);
-                  } else setPrinting((v) => !v);
+                  } else setPrinting(false);
                 }}
                 aria-label={
                   printTime >= PRINT_DURATION
                     ? 'Print another bunny'
-                    : printing
+                    : printing && motion
                       ? 'Pause printer animation'
                       : 'Start printer animation'
                 }
               >
-                {printing && printTime < PRINT_DURATION ? (
+                {motion && printing && !printComplete ? (
                   <Pause size={17} />
                 ) : (
                   <Play size={17} />

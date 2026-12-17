@@ -363,20 +363,54 @@
 }
 .room-entry {
   border-top: 1px solid #d9dfcf;
-  padding: 24px 0;
+}
+.room-entry[open] {
+  padding-bottom: 1rem;
+}
+.room-entry summary {
+  list-style: none;
+  cursor: pointer;
+}
+.room-entry summary::-webkit-details-marker {
+  display: none;
+}
+.room-entry summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.room-entry summary:hover h3 {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.room-entry[open] summary svg {
+  transform: rotate(180deg);
+}
+.room-entry > a {
+  display: inline-block;
+  font-size: 0.94rem;
+  margin-bottom: 0.5rem;
+  text-decoration: underline;
 }
 .room-entry-meta {
   display: flex;
   justify-content: space-between;
   gap: 10px;
   color: #526346;
-  font-size: 10px;
+  font-size: 0.8rem;
+  margin-bottom: 0.4rem;
   font-family: var(--font-mono);
 }
 .room-entry h3 {
-  font-size: 21px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  font-size: 1.09rem;
   line-height: 1.35;
-  margin: 11px 0;
+  font-weight: 600;
+  min-height: 52px;
+  padding-block: 0.9rem;
+  margin: 0;
   color: #395542;
   letter-spacing: -0.02em;
 }

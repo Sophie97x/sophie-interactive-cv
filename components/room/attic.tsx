@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { floorShape, HATCH } from './room-geometry';
-import type { ShellKind } from '@/lib/profile';
+import type { ShellKind, ZoneId } from '@/lib/profile';
 import * as THREE from 'three';
 import { Box, Cyl } from './props';
 import { ShelfPrint, WorkModel, Cable } from './attic-extras';
@@ -47,8 +47,8 @@ function FlatRoom({
       <Box args={[0.1, h, 7]} position={[-4.5, h / 2, 0]} color={paint('#ded0d4')} />
       {/* Ceiling, as an L along the two walls only. A full slab would be a lid
           over the cutaway and you would not be able to see into the room. */}
-      <Box args={[9, 0.12, 1.9]} position={[0, h + 0.06, -2.55]} color={spec.ceiling} />
-      <Box args={[1.9, 0.12, 5.1]} position={[-3.55, h + 0.06, 1.05]} color={spec.ceiling} />
+      <Box args={[9, 0.12, 1.9]} position={[0, h + 0.06, -2.55]} color={night ? shade(spec.ceiling) : spec.ceiling} />
+      <Box args={[1.9, 0.12, 5.1]} position={[-3.55, h + 0.06, 1.05]} color={night ? shade(spec.ceiling) : spec.ceiling} />
       {/* a rail where wall meets ceiling */}
       <Box args={[9, 0.09, 0.09]} position={[0, h - 0.04, -3.44]} color={spec.trim} />
       <Box args={[0.09, 0.09, 7]} position={[-4.44, h - 0.04, 0]} color={spec.trim} />
@@ -90,6 +90,8 @@ export function AtticShell({
   onHatchToggle,
   wall,
   floor: floorColor,
+  zones,
+  plants,
   shell = 'attic',
 }: {
   night: boolean;
@@ -100,6 +102,8 @@ export function AtticShell({
   wall?: string;
   floor?: string;
   /** Which kind of room to build around the same floor plan. */
+  zones: ZoneId[];
+  plants: number;
   shell?: ShellKind;
 }) {
   const lid = useRef<THREE.Group>(null);
@@ -129,6 +133,7 @@ export function AtticShell({
     return s;
   }, []);
   const slope = Math.atan2(3.1, 4.5);
+  const trim = shell === 'attic' ? (wall ?? '#eddae1') : SHELLS[shell].trim;
   return (
     <group>
       <mesh
@@ -145,7 +150,7 @@ export function AtticShell({
         receiveShadow
       >
         <shapeGeometry args={[floor]} />
-        <OakFloorMaterial color={floorColor ?? '#e7e3d9'} />
+        <OakFloorMaterial zones={zones} plants={plants} color={floorColor ?? '#e7e3d9'} />
       </mesh>
       {shell === 'attic' && (
         <mesh position={[0, 0, -3.54]} receiveShadow>
@@ -171,8 +176,8 @@ export function AtticShell({
         color={night ? shade(wall ?? '#ded0d4', 0.82) : (wall ?? '#ded0d4')}
       />
       )}
-      <Box args={[9, 0.14, 0.08]} position={[0, 0.08, -3.46]} color="#eddae1" />
-      <Box args={[0.08, 0.14, 7]} position={[-4.46, 0.08, 0]} color="#eddae1" />
+      <Box args={[9, 0.14, 0.08]} position={[0, 0.08, -3.46]} color={night ? shade(trim) : trim} />
+      <Box args={[0.08, 0.14, 7]} position={[-4.46, 0.08, 0]} color={night ? shade(trim) : trim} />
       {shell === 'attic' && [-1, 1].map((side) => (
         <group
           key={side}
@@ -311,7 +316,8 @@ export function WoodDesk({
 }) {
   return (
     <group>
-      <Box args={[width, 0.11, depth]} position={[0, 1.05, 0]} color={color} />
+      <Box radius={0.042} args={[width, 0.11, depth]} position={[0, 1.05, 0]} color={color} />
+      <Box radius={0.015} args={[width - 0.12, 0.035, depth - 0.12]} position={[0, 0.98, 0]} color={shade(color,0.76)} />
       <Box
         args={[width - 0.12, 0.16, 0.055]}
         position={[0, 0.94, -depth / 2 + 0.04]}
@@ -319,12 +325,11 @@ export function WoodDesk({
       />
       {[-1, 1].flatMap((x) =>
         [-1, 1].map((z) => (
-          <Cyl
-            key={`${x}-${z}`}
-            args={[0.036, 0.031, 1, 10]}
-            position={[x * (width / 2 - 0.12), 0.5, z * (depth / 2 - 0.12)]}
-            color="#545451"
-          />
+          <group key={`${x}-${z}`} position={[x * (width / 2 - 0.12),0,z * (depth / 2 - 0.12)]}>
+            <Cyl args={[0.051,0.04,0.93,12]} position={[0,0.5,0]} color="#40404a" />
+            <Cyl args={[0.049,0.05,0.045,12]} position={[0,0.035,0]} color="#28242c" />
+            <Cyl args={[0.098,0.07,0.065,12]} position={[0,0.94,0]} color="#63594f" />
+          </group>
         )),
       )}
     </group>
@@ -415,7 +420,7 @@ export function HobbyDisplay() {
       )}
       {[0.14, 0.72, 1.3, 1.88, 2.46].map((y, i) => (
         <group key={y}>
-          <Box args={[1.36, 0.055, 0.7]} position={[0, y, 0]} color="#775b40" />
+          <Box radius={0.018} args={[1.36, 0.055, 0.7]} position={[0, y, 0]} color="#775b40" />
           <group position={[-0.3, y + 0.04, 0]}>
             <ShelfPrint index={i * 2} />
           </group>
@@ -441,7 +446,7 @@ export function WorkDisplay() {
       ))}
       {[0.08, 0.75, 1.42, 2.09, 2.76].map((y, i) => (
         <group key={y}>
-          <Box args={[1.58, 0.07, 0.65]} position={[0, y, 0]} color="#f3f0ea" />
+          <Box radius={0.022} args={[1.58, 0.07, 0.65]} position={[0, y, 0]} color="#f3f0ea" />
           {i < 4 && (
             <>
               <Box
