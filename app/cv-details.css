@@ -242,7 +242,12 @@ html:has(.portfolio) {
 .portfolio summary::-webkit-details-marker {
   display: none;
 }
+.cv-archive summary > strong {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
 .portfolio summary svg {
+  flex: none;
   margin-left: auto;
 }
 .portfolio details[open] > summary svg {
