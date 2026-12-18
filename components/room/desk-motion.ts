@@ -5,19 +5,36 @@ export const DESK_LAYOUT = {
   avatar: [0.5, 0, -2.88] as V3,
   keyboard: [0, 1.14525, 0.8] as V3,
   keyboardScale: 1.1,
-  cup: [0.76, 1.169, 0.66] as V3,
-  snack: [-0.78, 1.1395, 0.66] as V3,
+  cup: [0.735, 1.169, 0.599] as V3,
+  snack: [-0.758, 1.1395, 0.616] as V3,
 };
 export const KEY_TOP =
   DESK_LAYOUT.keyboard[1] + 0.086 * DESK_LAYOUT.keyboardScale;
+// Each beat presses one key. The digits run from index to little finger,
+// with the sign choosing the hand. A silent beat leaves room between words.
+const strokes = [1, -2, 2, -1, 3, 1, -3, 0, -1, 2, -4, 4, -2, 1, 0, 0];
 export function fingerPress(seconds: number, side: number, finger: number) {
-  const t = ((seconds % 46) + 46) % 46;
+  const t = ((seconds % DESK_CYCLE) + DESK_CYCLE) % DESK_CYCLE;
   if ((side > 0 && t >= 22 && t < 29) || (side < 0 && t >= 37 && t < 44))
     return 0;
-  return (
-    Math.max(0, Math.sin(t * 0.85)) *
-    Math.max(0, Math.sin(t * (10 + finger) + finger * 1.7 + side * 2)) ** 4
+  const beat = t * 4;
+  if (strokes[Math.floor(beat) % strokes.length] !== side * (finger + 1))
+    return 0;
+  return Math.sin(Math.PI * (beat % 1)) ** 2;
+}
+
+// The keyboard faces the sitter, so increasing column numbers run towards
+// negative X. Each neighbouring pair of fingers shares a home-row key.
+export function keyPress(seconds: number, column: number) {
+  if (column !== 2 && column !== 3 && column !== 7 && column !== 8) return 0;
+  const side = column < 5 ? 1 : -1;
+  const first = column === 3 || column === 7 ? 0 : 2;
+  const travel = Math.max(
+    fingerPress(seconds, side, first),
+    fingerPress(seconds, side, first + 1),
   );
+  // The fingertip crosses the air gap before moving the spring-loaded key.
+  return Math.max(0, (travel - 0.67) / 0.33);
 }
 
 /** Two fixed-length arm bones, with elbows bending outwards and down. */
@@ -46,8 +63,8 @@ const blend = (a: V3, b: V3, t: number): V3 =>
 export const DESK_CYCLE = 46;
 export function deskPose(seconds: number) {
   const t = ((seconds % DESK_CYCLE) + DESK_CYCLE) % DESK_CYCLE;
-  const rightHome: V3 = [0.2, 1.282, 0.64],
-    leftHome: V3 = [-0.2, 1.282, 0.64];
+  const rightHome: V3 = [0.191, 1.2854, 0.64],
+    leftHome: V3 = [-0.195, 1.2854, 0.64];
   const cupRest = DESK_LAYOUT.cup,
     snackRest = DESK_LAYOUT.snack;
   let right: V3 = [...rightHome],
@@ -56,34 +73,37 @@ export function deskPose(seconds: number) {
     snack: V3 = [...snackRest];
   let lift = 0,
     grip = 0,
-    phase = 'typing';
+    phase = 'typing',
+    reach = 0,
+    pitch = 0;
   if ((t >= 22 && t < 29) || (t >= 37 && t < 44)) {
     const drink = t < 29,
       u = t - (drink ? 22 : 37);
     phase = drink ? 'drink' : 'snack';
     const rest = drink ? cupRest : snackRest;
     const mouth: V3 = [
-      drink ? 0.02 : -0.02,
+      drink ? 0.02 : -0.061,
       drink ? 1.73 : 1.78,
-      drink ? 0.365 : 0.325,
+      drink ? 0.365 : 0.349,
     ];
     const home = drink ? rightHome : leftHome;
     lift = ease((u - 0.65) / 1.2) * (1 - ease((u - 4.7) / 1.3));
     const object = blend(rest, mouth, lift);
-    grip = ease(u / 0.65) * (1 - ease(u - 6));
-    // Approach the handle within arm's reach. As the elbow bends, bring
-    // the wrist to the side so the palm stays clear of the cheek.
-    const offset: V3 = drink
-      ? [0.09 + 0.035 * lift, 0.024, -0.086 + 0.035 * lift]
-      : [-0.06 - 0.05 * lift, 0.026 - 0.032 * lift, -0.092 + 0.046 * lift];
-    const hold = object.map((v, i) => v + offset[i]) as V3;
-    const reach = rest.map((v, i) => v + offset[i]) as V3;
-    const hand =
-      u < 0.65
-        ? blend(home, reach, ease(u / 0.65))
-        : u > 6
-          ? blend(reach, home, ease(u - 6))
-          : hold;
+    // Rotate the grasp and the prop together. Lead the sideways reach with
+    // an open hand, closing the fingers only as they meet the handle or edge.
+    reach = ease(u / 0.65) * (1 - ease(u - 6));
+    grip = ease((u - 0.36) / 0.29) * (1 - ease((u - 6) / 0.35));
+    pitch = -lift * (drink ? 0.45 : 0.29);
+    const [dx, dy, dz] = drink
+      ? [0.137, 0.024, -0.07]
+      : [-0.103, 0.067, -0.069];
+    const hold: V3 = [
+      object[0] + dx,
+      object[1] + dy * Math.cos(pitch) - dz * Math.sin(pitch),
+      object[2] + dy * Math.sin(pitch) + dz * Math.cos(pitch),
+    ];
+    const hand = blend(home, hold, reach);
+    hand[1] += 0.113 * Math.sin(Math.PI * reach);
     if (drink) {
       right = hand;
       cup = object;
@@ -92,9 +112,9 @@ export function deskPose(seconds: number) {
       snack = object;
     }
   } else {
-    const typing = Math.max(0, Math.sin(t * 0.85)) ** 0.5;
-    right[0] += Math.sin(t * 1.4) * 0.01 * typing;
-    left[0] += Math.sin(t * 1.2 + 1) * 0.01 * typing;
+    const typing = Math.sin(t * Math.PI * 4) ** 2;
+    right[0] += Math.sin(t * 1.4) * 0.003 * typing;
+    left[0] += Math.sin(t * 1.2 + 1) * 0.003 * typing;
   }
   return {
     phase,
@@ -104,6 +124,8 @@ export function deskPose(seconds: number) {
     snack,
     lift,
     grip,
+    reach,
+    pitch,
     rightElbow: elbowPose(1, right),
     leftElbow: elbowPose(-1, left),
     headTilt:

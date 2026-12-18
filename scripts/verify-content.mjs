@@ -23,7 +23,9 @@ import {
   DESK_TOP,
   KEY_TOP,
   fingerPress,
+  keyPress,
 } from '../components/room/desk-motion.ts';
+import { fingerGeometry } from '../components/room/hand-geometry.ts';
 import {
   printPose,
   PRINT_DURATION,
@@ -311,6 +313,11 @@ for (let t = 0; t < DESK_CYCLE * 2; t += 0.01) {
     }
   }
   assert.ok(p.lift >= 0 && p.lift <= 1);
+  if (p.lift > 0)
+    assert.ok(
+      p.grip > 0.999 && p.reach > 0.999,
+      'Finish the grip before lifting either prop',
+    );
   assert.ok(p.blinkAmount >= 0 && p.blinkAmount <= 1);
   assert.ok(Math.abs(p.headTurn) <= 0.12);
   assert.ok(Math.abs(p.breath) <= 0.008);
@@ -368,6 +375,39 @@ for (const [position, radius] of [
     position[2] + radius < 1.23 + 0.75,
     'Props stay inside the far desk edge',
   );
+}
+// Check every digit in the same WebGL mesh configuration as the room.
+for (const side of [-1, 1]) {
+  const home = side === 1 ? deskPose(0).right : deskPose(0).left;
+  for (let i = 0; i < 5; i++) {
+    const geometry = fingerGeometry(i, side, '#efc6b5');
+    const mesh = new THREE.Mesh(geometry);
+    assert.deepEqual(mesh.morphTargetInfluences, [0, 0]);
+    for (const attribute of ['position', 'normal']) {
+      const rest = geometry.getAttribute(attribute);
+      for (const target of geometry.morphAttributes[attribute]) {
+        assert.equal(target.count, rest.count);
+        assert.ok(target.array.every(Number.isFinite));
+      }
+    }
+    if (i < 4) {
+      const column = side > 0 ? (i < 2 ? 3 : 2) : i < 2 ? 7 : 8;
+      const time = Array.from({ length: 16 }, (_, n) => (n + 0.5) / 4).find(
+        (t) => fingerPress(t, side, i) > 0.999,
+      );
+      assert.ok(time !== undefined && keyPress(time, column) > 0.999);
+      const pad = new THREE.Box3().setFromBufferAttribute(
+        geometry.morphAttributes.position[0],
+      );
+      const keyY = KEY_TOP - 0.006 * DESK_LAYOUT.keyboardScale;
+      assert.ok(
+        Math.abs(home[1] + pad.min.y - keyY) < 0.001,
+        'Pressed fingertips meet the lowered key',
+      );
+    }
+    geometry.dispose();
+    mesh.material.dispose();
+  }
 }
 assert.equal(fingerPress(25, 1, 0), 0, 'Drinking hand stops typing');
 assert.equal(fingerPress(40, -1, 0), 0, 'Snack hand stops typing');
