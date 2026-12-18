@@ -9,7 +9,7 @@ function useFrame(callback: Parameters<typeof fiberFrame>[0]) {
   fiberFrame((state, delta) => { if (moving) callback(state, delta); });
 }
 import * as THREE from 'three';
-import { fingerPress } from './desk-motion';
+import { keyPress } from './desk-motion';
 
 /* Shared palette — warm toy colours with Sophie's teal as the accent. */
 export const C = {
@@ -152,7 +152,7 @@ export function Keyboard({ position, rotation, scale = 1, typing = false }: P & 
     if (!typing) return;
     elapsed.current += Math.min(dt, 0.05);
     rows.current?.children[2]?.children.forEach((key, i) => {
-      key.position.y = [2, 3, 4, 7, 8, 9].includes(i) ? -0.006 * fingerPress(elapsed.current, i < 5 ? 1 : -1, i % 4) : 0;
+      key.position.y = -0.006 * keyPress(elapsed.current, i);
     });
   });
   const unit = 0.058;

@@ -6,7 +6,8 @@ import { RoomAppearance } from './appearance';
 import { AvatarFace } from './avatar-face';
 import { AvatarHair } from './avatar-hair';
 import { Hoodie, SeatedLegs } from './avatar-outfit';
-import { deskPose, DESK_LAYOUT, DESK_TOP, fingerPress } from './desk-motion';
+import { AvatarHand, type HandRig } from './avatar-hand';
+import { deskPose, DESK_LAYOUT, DESK_TOP } from './desk-motion';
 
 type V3 = [number, number, number];
 function Soft({ at, size, color }: { at: V3; size: V3; color: string }) {
@@ -28,8 +29,8 @@ export const DeskAvatar = memo(function DeskAvatar({
     head = useRef<THREE.Group>(null),
     torso = useRef<THREE.Group>(null),
     eyes = useRef<THREE.Group>(null);
-  const right = useRef<THREE.Group>(null),
-    left = useRef<THREE.Group>(null),
+  const right = useRef<HandRig>(null),
+    left = useRef<HandRig>(null),
     cup = useRef<THREE.Group>(null),
     snack = useRef<THREE.Group>(null);
   const rightArm = useRef<THREE.Mesh>(null),
@@ -42,27 +43,24 @@ export const DeskAvatar = memo(function DeskAvatar({
     hoodie = appearance.hoodie,
     hair = appearance.hair,
     hairStyle = appearance.hairStyle ?? 'long';
-  const cuff = useMemo(
-    () => new THREE.Color(hoodie).multiplyScalar(0.72),
-    [hoodie],
-  );
   const axis = useMemo(() => new THREE.Vector3(0, 1, 0), []);
   const delta = useMemo(() => new THREE.Vector3(), []);
-  const moveArm = (mesh: THREE.Mesh | null, elbow: V3, hand: V3) => {
+  const moveArm = (mesh: THREE.Mesh | null, elbow: V3, hand: V3, trim = 0) => {
     if (!mesh) return;
     mesh.position.fromArray(elbow);
     delta.fromArray(hand).sub(mesh.position);
-    mesh.position.addScaledVector(delta, 0.5);
-    mesh.scale.y = delta.length();
-    mesh.quaternion.setFromUnitVectors(axis, delta.normalize());
+    mesh.scale.y = delta.length() - trim;
+    delta.normalize();
+    mesh.position.addScaledVector(delta, mesh.scale.y / 2);
+    mesh.quaternion.setFromUnitVectors(axis, delta);
   };
   useFrame((_, dt) => {
     if (motion) elapsed.current += Math.min(dt, 0.05);
     const p = deskPose(elapsed.current);
-    if (right.current) right.current.position.set(...p.right);
-    if (left.current) left.current.position.set(...p.left);
-    moveArm(rightArm.current, p.rightElbow, p.right);
-    moveArm(leftArm.current, p.leftElbow, p.left);
+    right.current?.pose(elapsed.current, p);
+    left.current?.pose(elapsed.current, p);
+    moveArm(rightArm.current, p.rightElbow, p.right, 0.1);
+    moveArm(leftArm.current, p.leftElbow, p.left, 0.1);
     moveArm(upperArms.current[0] ?? null, [0.24, 1.52, 0.055], p.rightElbow);
     moveArm(upperArms.current[1] ?? null, [-0.24, 1.52, 0.055], p.leftElbow);
     elbows.current[0]?.position.set(...p.rightElbow);
@@ -84,41 +82,13 @@ export const DeskAvatar = memo(function DeskAvatar({
     if (torso.current)
       torso.current.scale.set(1 + p.breath * 0.4, 1 + p.breath, 1 + p.breath);
     if (eyes.current) eyes.current.scale.y = 1 - p.blinkAmount * 0.88;
-    for (const [i, hand] of [right.current, left.current].entries()) {
-      if (!hand) continue;
-      const holding =
-        (i === 0 && p.phase === 'drink') || (i === 1 && p.phase === 'snack');
-      const grip = holding ? p.grip : 0;
-      const side = i === 0 ? 1 : -1;
-      hand.rotation.set(
-        -0.065 * grip,
-        -side * 0.48 * grip,
-        -side * 1.46 * grip,
-        'YXZ',
-      );
-      hand.children.forEach((finger) => {
-        if (finger.name === 'thumb') {
-          finger.rotation.x = grip * 0.46;
-          finger.rotation.y = side * (-0.73 + grip * 1.06);
-        } else if (finger.name.startsWith('typing-finger'))
-          finger.rotation.x = holding
-            ? p.grip * 0.8
-            : 0.04 +
-              fingerPress(
-                elapsed.current,
-                side,
-                Number(finger.name.slice(-1)),
-              ) *
-                0.23;
-      });
-    }
     if (cup.current) {
       cup.current.position.set(...p.cup);
-      cup.current.rotation.x = p.phase === 'drink' ? -p.lift * 0.45 : 0;
+      cup.current.rotation.x = p.phase === 'drink' ? p.pitch : 0;
     }
     if (snack.current) {
       snack.current.position.set(...p.snack);
-      snack.current.rotation.x = p.phase === 'snack' ? -p.lift * 0.47 : 0;
+      snack.current.rotation.x = p.phase === 'snack' ? p.pitch : 0;
     }
   });
   return (
@@ -159,99 +129,12 @@ export const DeskAvatar = memo(function DeskAvatar({
             <cylinderGeometry args={[0.065, 0.095, 1, 24]} />
             <meshStandardMaterial color={hoodie} roughness={0.9} />
           </mesh>
-          <group
+          <AvatarHand
             ref={side > 0 ? right : left}
-            position={[side * 0.2, 1.282, 0.64]}
-          >
-            <mesh
-              position={[0, 0, -0.027]}
-              rotation={[Math.PI / 2, 0, 0]}
-              castShadow
-            >
-              <cylinderGeometry args={[0.061, 0.074, 0.072, 32]} />
-              <meshStandardMaterial color={cuff} roughness={0.98} />
-            </mesh>
-            {[-0.046, -0.033, -0.02, -0.007].map((z, i) => (
-              <mesh key={z} position={[0, 0, z]}>
-                <torusGeometry args={[0.071 - i * 0.0024, 0.0025, 6, 24]} />
-                <meshStandardMaterial color={cuff} />
-              </mesh>
-            ))}
-            <Soft
-              at={[0, -0.001, 0.034]}
-              size={[0.072, 0.042, 0.082]}
-              color={skin}
-            />
-            {[
-              { x: -0.045, length: 0.054, width: 0.014 },
-              { x: -0.016, length: 0.069, width: 0.016 },
-              { x: 0.015, length: 0.064, width: 0.016 },
-              { x: 0.043, length: 0.051, width: 0.013 },
-            ].map((finger, index) => (
-              <group
-                key={index}
-                name={`typing-finger-${index}`}
-                position={[
-                  side * finger.x,
-                  -0.009 + (index === 3 ? -0.004 : 0),
-                  0.076,
-                ]}
-              >
-                <Soft
-                  at={[0, 0, finger.length * 0.52]}
-                  size={[finger.width, 0.018, finger.length]}
-                  color={skin}
-                />
-                <Soft
-                  at={[0, 0.014, finger.length * 0.92]}
-                  size={[finger.width * 0.72, 0.006, 0.017]}
-                  color="#bb466d"
-                />
-              </group>
-            ))}
-            <group
-              name="thumb"
-              position={[-side * 0.066, -0.014, 0.038]}
-              rotation={[0, -side * 0.73, side * 0.2]}
-            >
-              <Soft
-                at={[0, 0, 0.034]}
-                size={[0.019, 0.021, 0.043]}
-                color={skin}
-              />
-              <Soft
-                at={[0, 0.015, 0.068]}
-                size={[0.014, 0.006, 0.015]}
-                color="#bb466d"
-              />
-            </group>
-            {side < 0 && (
-              <group position={[0, 0.005, -0.026]}>
-                <mesh>
-                  <torusGeometry args={[0.071, 0.011, 8, 24]} />
-                  <meshStandardMaterial color="#385885" />
-                </mesh>
-                <Box
-                  args={[0.073, 0.019, 0.075]}
-                  position={[0, 0.071, 0]}
-                  radius={0.009}
-                  color="#c5a4a1"
-                />
-                <Box
-                  args={[0.059, 0.022, 0.062]}
-                  position={[0, 0.078, 0]}
-                  radius={0.01}
-                  color="#252b35"
-                />
-                <Box
-                  args={[0.012, 0.025, 0.052]}
-                  position={[-0.038, 0.068, 0]}
-                  radius={0.005}
-                  color="#d69daf"
-                />
-              </group>
-            )}
-          </group>
+            side={side}
+            skin={skin}
+            hoodie={hoodie}
+          />
         </group>
       ))}
       <group ref={head} position={[0, 1.9, 0.06]} scale={1.02}>
